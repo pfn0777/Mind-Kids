@@ -34,6 +34,11 @@ button:disabled{opacity:.4;cursor:default}
 .logo{width:44px;height:44px;flex:none;background:var(--logo) center/contain no-repeat;filter:drop-shadow(0 4px 14px #5b6cff55)}
 .wordmark{display:block;aspect-ratio:1000/354;background:var(--wordmark) center/contain no-repeat}
 .top .wordmark{height:38px}
+.sndBtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;background:#151d35;border:1px solid #313b5c;color:var(--txt)}
+.top .sndBtn{margin-left:auto}
+.sndBtn[aria-pressed=false]{color:var(--muted)}
+.sndBtn .x,.sndBtn[aria-pressed=false] .w{display:none}
+.sndBtn[aria-pressed=false] .x{display:inline}
 .top .pill{margin-left:auto;font-size:11px;font-weight:900;letter-spacing:1px;padding:6px 10px;border-radius:99px;border:1px solid #3a4470;color:#cfd8ff;background:#121a36}
 .hero{margin-top:8px;border:1px solid #273154;border-radius:26px;padding:26px 20px 22px;background:linear-gradient(145deg,#121a3a,#0e1429 65%,#201536);box-shadow:0 28px 80px #0005;text-align:center;position:relative;overflow:hidden}
 .hero::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;background:radial-gradient(circle at 50% 30%,#3b5bff22,transparent 60%);pointer-events:none}
@@ -118,6 +123,7 @@ footer{text-align:center;color:#697593;font-size:11px;padding:10px 0 calc(28px +
 .pauseLayer{position:fixed;inset:0;z-index:40;background:#040612eb;display:grid;place-items:center;padding:20px}
 .pbox{display:flex;flex-direction:column;gap:10px;align-items:stretch;width:min(300px,100%);text-align:center}
 .pbox h2{margin:0 0 8px}
+.sndBtn.wide{width:100%;height:auto;min-height:48px;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 18px;border-radius:14px;font-weight:900}
 .rotateLayer{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);place-content:center;justify-items:center;padding:20px;text-align:center}
 .rotateLayer svg{color:var(--blue);margin-bottom:10px}
 .rotateLayer h2{margin:0 0 6px}
@@ -172,7 +178,7 @@ footer{text-align:center;color:#697593;font-size:11px;padding:10px 0 calc(28px +
 
 <section id="home">
  <div class="wrap">
-  <header class="top"><span class="logo" role="img" aria-label="Mind PRO logotipi"></span><span class="wordmark" role="img" aria-label="Mind PRO Orbita"></span></header>
+  <header class="top"><span class="logo" role="img" aria-label="Mind PRO logotipi"></span><span class="wordmark" role="img" aria-label="Mind PRO Orbita"></span><button class="sndBtn" id="sndHome" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><g class="w"><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></g><g class="x"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button></header>
   <div class="hero">
    <div class="eyebrow">INTEGRALLASHGAN KOGNITIV MISSIYA</div>
    <h1 class="heroMark"><span class="wordmark" role="img" aria-label="Mind PRO Orbita"></span></h1>
@@ -215,7 +221,7 @@ footer{text-align:center;color:#697593;font-size:11px;padding:10px 0 calc(28px +
   <div class="stage" id="stage"><canvas id="cv"></canvas><div class="toast" id="toast" aria-live="polite"></div><div class="banner" id="banner"></div></div>
   <div class="controls"><button class="steer" id="bL" aria-label="Chapga">◀</button><button class="steer" id="bR" aria-label="O‘ngga">▶</button><button class="sigBtn" id="bS">⚡ SIGNAL</button></div>
   <div class="ov" id="ov" hidden></div>
-  <div class="pauseLayer" id="pauseLayer" hidden><div class="pbox" id="pMenu"><div class="gIcon">⏸</div><h2>Pauza</h2><p class="mini" style="margin:-4px 0 6px">Vaqt to‘xtatildi</p><button class="primary big" id="resumeBtn">▶ Davom etish</button><button class="secondary" id="quitBtn">🚪 Missiyadan chiqish</button></div><div class="pbox" id="pConfirm" hidden><div class="gIcon">🚪</div><h2>Chiqasizmi?</h2><p class="mini" style="margin:-4px 0 6px">Joriy missiya natijasi saqlanmaydi.</p><button class="danger big" id="yesQuit">Ha, chiqish</button><button class="secondary" id="noQuit">Yo‘q, qolaman</button></div></div>
+  <div class="pauseLayer" id="pauseLayer" hidden><div class="pbox" id="pMenu"><div class="gIcon">⏸</div><h2>Pauza</h2><p class="mini" style="margin:-4px 0 6px">Vaqt to‘xtatildi</p><button class="primary big" id="resumeBtn">▶ Davom etish</button><button class="secondary sndBtn wide" id="sndPause" aria-label="Ovoz" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><g class="w"><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></g><g class="x"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg><span>Ovoz</span></button><button class="secondary" id="quitBtn">🚪 Missiyadan chiqish</button></div><div class="pbox" id="pConfirm" hidden><div class="gIcon">🚪</div><h2>Chiqasizmi?</h2><p class="mini" style="margin:-4px 0 6px">Joriy missiya natijasi saqlanmaydi.</p><button class="danger big" id="yesQuit">Ha, chiqish</button><button class="secondary" id="noQuit">Yo‘q, qolaman</button></div></div>
  <div class="rotateLayer" id="rotateLayer" role="alert"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="5" width="18" height="34" rx="3.5"/><path d="M22 34h4"/><path d="M6 20a19 19 0 0 1 9-13M6 20l-.5-6M6 20l6-1"/></svg><h2>Telefonni tik holatga qaytaring</h2><div class="mini">Orbita faqat tik holatda o‘ynaladi. Missiya pauzada.</div></div>
  </div>
 </section>
@@ -237,7 +243,7 @@ function yesterday(){const d=new Date();d.setDate(d.getDate()-1);return dkey(d)}
 /* tez javob uchun pointerdown, klaviatura/ekran o‘quvchi uchun click — ikki marta ishlamaydi */
 /* global: bosishdan keyin paydo bo‘lgan “arvoh click” boshqa tugmani bosib yubormasligi uchun */
 let lastPD=0;document.addEventListener('pointerdown',()=>{lastPD=Date.now()},true);
-function tap(el,fn){if(!el)return;el.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();fn(e)});el.addEventListener('click',e=>{if(Date.now()-lastPD<800)return;fn(e)})}
+function tap(el,fn,snd){if(!el)return;el.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();if(snd)Snd.play(snd);fn(e)});el.addEventListener('click',e=>{if(Date.now()-lastPD<800)return;if(snd)Snd.play(snd);fn(e)})}
 let seqTok=0;
 function later(fn,ms){const t=seqTok;setTimeout(()=>{if(t===seqTok)fn()},ms)}
 
@@ -248,7 +254,7 @@ function ask(msg,cb){const w=tg();if(w&&w.showConfirm){try{w.showConfirm(msg,ok=
 window.addEventListener('load',()=>{const w=tg();if(!w)return;try{w.ready();w.expand();if(w.setHeaderColor)w.setHeaderColor('#070a18');if(w.setBackgroundColor)w.setBackgroundColor('#070a18');if(w.disableVerticalSwipes)w.disableVerticalSwipes();w.BackButton.onClick(onBack)}catch(e){}});
 
 /* ================= sozlamalar ================= */
-const CFG={sectors:3,flight:50,hideSumLvl:5};
+const CFG={sectors:3,flight:50,hideSumLvl:5,audio:{master:.6,maxVoices:6,throttleMs:60,logMax:200,atk:.01,floor:.001,tail:.05,noiseSec:1}};
 const CODE_SYMS=['▲','●','■','★','◆','✚'];
 const SHAPES={circle:{s:'●',n:'DOIRA'},square:{s:'■',n:'KVADRAT'},tri:{s:'▲',n:'UCHBURCHAK'},star:{s:'★',n:'YULDUZ'}};
 const COLORS={green:{c:'#3ddc84',n:'YASHIL'},red:{c:'#ff5d73',n:'QIZIL'},blue:{c:'#4f9dff',n:'KO‘K'},yellow:{c:'#ffd23f',n:'SARIQ'}};
@@ -271,6 +277,86 @@ function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}c
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
 let data=load();
 const curStreak=()=>(data.lastDay===today()||data.lastDay===yesterday())?data.streak:0;
+
+/* ================= ovoz ================= */
+const SND_KEY='mpro_orbita_snd';
+const SFX={
+ click:{ui:1,n:[{f:560,d:.06,vol:.1}]},
+ pause:{ui:1,n:[{f:520,d:.09,vol:.12},{f:390,d:.09,vol:.12,at:.09}]},
+ resume:{ui:1,n:[{f:390,d:.09,vol:.12},{f:520,d:.09,vol:.12,at:.09}]},
+ codeTick:{n:[{f:440,d:.05,vol:.06}]},
+ lock:{n:[{f:330,d:.08,type:'triangle',vol:.12},{f:220,d:.12,type:'triangle',vol:.12,at:.08}]},
+ key:{n:[{f:620,d:.04,vol:.08}]},
+ cd:{n:[{f:440,d:.08,vol:.12}]},
+ go:{n:[{f:880,d:.22,vol:.14}]},
+ hit:{n:[{f:660,d:.07,vol:.16},{f:880,d:.07,vol:.16,at:.07}]},
+ wrong:{n:[{f:180,d:.16,type:'triangle',vol:.2}]},
+ rule:{n:[{f:880,d:.11,vol:.14},{f:660,d:.11,vol:.14,at:.11}]},
+ orbPos:{n:[{f:740,d:.07,vol:.1}]},
+ orbNeg:{n:[{f:330,d:.09,type:'triangle',vol:.1}]},
+ gate:{n:[{f:523,d:.08,vol:.14},{f:659,d:.08,vol:.14,at:.08},{f:784,d:.08,vol:.14,at:.16}]},
+ over:{n:[{f:240,to:120,d:.22,type:'sawtooth',vol:.12}]},
+ ast:{n:[{f:90,d:.12,vol:.2}],noise:{lp:600,d:.15,vol:.25}},
+ flightEnd:{n:[{f:392,d:.12,vol:.14},{f:494,d:.12,vol:.14,at:.12},{f:587,d:.12,vol:.14,at:.24}]},
+ ok:{n:[{f:660,d:.12,vol:.18},{f:880,d:.18,vol:.18,at:.1}]},
+ bad:{n:[{f:210,d:.25,type:'triangle',vol:.22}]},
+ win:{n:[{f:523,d:.22,vol:.18},{f:659,d:.22,vol:.18,at:.12},{f:784,d:.22,vol:.18,at:.24},{f:1046,d:.22,vol:.18,at:.36}]},
+ sector:{n:[{f:523,d:.15,vol:.14},{f:784,d:.15,vol:.14,at:.15}]},
+ record:{n:[{f:1046,d:.12,vol:.12},{f:1318,d:.18,vol:.12,at:.1}]}
+};
+function sndLoad(){try{return localStorage.getItem(SND_KEY)!=='0'}catch(e){console.warn('snd load',e);return true}}
+const Snd={on:sndLoad(),ctx:null,mg:null,nb:null,log:null,hid:false,ui:null,act:[],last:{},isPaused:()=>false,now:()=>performance.now(),
+ unlock(){
+  if(!this.on)return;const A=CFG.audio;
+  if(!this.ctx){
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   try{
+    const c=new AC(),mg=c.createGain(),cp=c.createDynamicsCompressor(),len=Math.round(c.sampleRate*A.noiseSec),nb=c.createBuffer(1,len,c.sampleRate),d=nb.getChannelData(0);
+    mg.gain.value=A.master;mg.connect(cp);cp.connect(c.destination);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    this.ctx=c;this.mg=mg;this.nb=nb;
+   }catch(e){console.warn('snd init',e);return}
+  }
+  if(this.ctx.state!=='running')this.ctx.resume().catch(e=>console.warn('snd resume',e));
+ },
+ voices(){const t=this.ctx.currentTime;return(this.act=this.act.filter(e=>e>t)).length},
+ env(g,t,vol,d){const A=CFG.audio;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+A.atk);g.gain.exponentialRampToValueAtTime(A.floor,t+d)},
+ note(n,T){
+  const c=this.ctx,t=T+(n.at||0),o=c.createOscillator(),g=c.createGain();
+  o.type=n.type||'sine';o.frequency.setValueAtTime(n.f,t);if(n.to)o.frequency.exponentialRampToValueAtTime(n.to,t+n.d);
+  this.env(g,t,n.vol,n.d);o.connect(g);g.connect(this.mg);o.start(t);o.stop(t+n.d+CFG.audio.tail);
+ },
+ noise(z,T){
+  const c=this.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=this.nb;f.type='lowpass';f.frequency.value=z.lp;this.env(g,T,z.vol,z.d);
+  s.connect(f);f.connect(g);g.connect(this.mg);s.start(T);s.stop(T+z.d+CFG.audio.tail);
+ },
+ play(id){
+  const s=SFX[id];if(!s)return console.warn('snd: unknown id',id);
+  const A=CFG.audio,c=this.ctx,t=this.now(),p=this.last[id];
+  const why=!this.on?'off':!c?'gesture':(c.state!=='running'||this.hid)?'ctx':(this.isPaused()&&!s.ui)?'paused':(p!==undefined&&t-p<A.throttleMs)?'throttle':this.voices()>=A.maxVoices?'voices':null;
+  if(this.log){this.log.push({id,ok:!why,why,f:s.n.map(n=>n.f)});if(this.log.length>A.logMax)this.log.shift()}
+  if(why)return;
+  this.last[id]=t;
+  try{
+   const T=c.currentTime;let end=0;
+   for(const n of s.n){this.note(n,T);end=Math.max(end,(n.at||0)+n.d)}
+   if(s.noise){this.noise(s.noise,T);end=Math.max(end,s.noise.d)}
+   this.act.push(T+end+A.tail);
+  }catch(e){console.warn('snd play',id,e)}
+ },
+ setOn(v){
+  this.on=!!v;
+  try{localStorage.setItem(SND_KEY,this.on?'1':'0')}catch(e){console.warn('snd save',e)}
+  if(this.on){this.unlock();this.play('click')}
+  if(this.ui)this.ui();
+ },
+ vis(h){
+  this.hid=!!h;const c=this.ctx;if(!c)return;
+  if(h)c.suspend().catch(e=>console.warn('snd suspend',e));else if(this.on)c.resume().catch(e=>console.warn('snd resume',e));
+ }
+};
+['pointerdown','pointerup','touchend','keydown','click'].forEach(ev=>document.addEventListener(ev,()=>Snd.unlock(),{capture:true,passive:true}));
 
 /* ================= signal qoidalari (Go/No-Go + almashish) ================= */
 function makeRule(L,prev){
@@ -320,6 +406,7 @@ function genSeries(L){
 
 /* ================= holat ================= */
 let state='home',paused=false,M=null,F=null,G=null,onKey=null,raf=0,lastReal=0,animT=0,CD=0;
+Snd.isPaused=()=>paused;
 let W=300,H=400,U=1,dpr=1,stars=[];
 const cv=$('cv'),ctx=cv.getContext('2d');
 const input={bL:false,bR:false,kL:false,kR:false};
@@ -437,9 +524,9 @@ function briefing(){
  const step=()=>{
   if(paused)return;
   if(tok!==seqTok)return;
-  if(k<len){$('codeShow').innerHTML='<span class="cs">'+CODE_SYMS[code[k]]+'</span><small>'+(k+1)+' / '+len+'</small>';k++;
+  if(k<len){$('codeShow').innerHTML='<span class="cs">'+CODE_SYMS[code[k]]+'</span><small>'+(k+1)+' / '+len+'</small>';k++;Snd.play('codeTick');
    setTimeout(()=>{if(tok!==seqTok)return;$('codeShow').innerHTML='<span class="cs dim">·</span><small>&nbsp;</small>';setTimeout(step,230)},900);return}
-  M.codeShown=true;
+  M.codeShown=true;Snd.play('lock');
   $('codeShow').innerHTML='<span class="cs lock">🔒</span><small>Kod yashirildi — xotirangizda saqlang</small>';
   const Lm=data.levels.math,first=data.missions===0&&M.sector===1;
   $('briefNext').innerHTML=
@@ -447,7 +534,7 @@ function briefing(){
    '<div class="rulePrev"><div class="mini">🔋 Energiya maqsadi</div><div class="rp">Yig‘indini aynan <b>'+M.cur.target0+'</b> ga yetkazing — oshib ketsa 0 ga tushadi'+(Lm>=4?'. <span style="color:#ff9f43">Minus sharlar</span> tuzatishga yordam beradi':'')+(Lm>=CFG.hideSumLvl?'. Shkala yashirilgan — o‘zingiz hisoblang':'')+'.</div></div>'+
    (first?'<div class="hint">◀ ▶ — suring · ⚡ SIGNAL — mos signalda bosing</div>':'')+
    '<div class="cta"><button class="primary big" id="goFly">Parvozni boshlash</button></div>';
-  tap($('goFly'),countdown);onKey=e=>{if(e.key==='Enter')countdown()};
+  tap($('goFly'),countdown,'click');onKey=e=>{if(e.key==='Enter')countdown()};
  };
  setTimeout(step,500);
 }
@@ -477,7 +564,7 @@ function spawnOrb(){
  F.orbs.push({x,y:-r,r,v:orbValue(data.levels.math,F.target-F.energy),ph:Math.random()*6});
 }
 function collect(o){
- F.energy+=o.v;if(F.energy<0)F.energy=0;
+ Snd.play(o.v>0?'orbPos':'orbNeg');F.energy+=o.v;if(F.energy<0)F.energy=0;
  if(F.energy===F.target){F.completed++;const p=50+F.target;M.score+=p;toast('✓ Darvoza energiyasi to‘ldi! +'+p,'good');burst(o.x,o.y,'#ffc43d',22);haptic('success');F.energy=0;F.target=genTarget(data.levels.math)}
  else if(F.energy>F.target){F.overshoot++;M.score=Math.max(0,M.score-10);toast('⚡ Ortiqcha! Energiya 0 ga tushdi','bad');burst(o.x,o.y,'#ff9f43',14);haptic('error');F.energy=0}
  else burst(o.x,o.y,o.v>0?'#46e0ff':'#ff9f43',8);
@@ -540,10 +627,10 @@ function gateMemory(){
   '<div class="spad">'+CODE_SYMS.map((s,i)=>'<button data-i="'+i+'" aria-label="Belgi '+(i+1)+'">'+s+'<span class="kbd">'+(i+1)+'</span></button>').join('')+'<button data-k="del" class="muted" aria-label="O‘chirish">⌫</button><button data-k="ok" class="okb">OK</button></div><div class="fbk" id="gfb"></div>');
  const slots=[...document.querySelectorAll('#slots span')];
  const drawE=()=>slots.forEach((s,i)=>{s.textContent=entry[i]!=null?CODE_SYMS[entry[i]]:'';s.className=i===entry.length?'cur':''});
- const add=i=>{if(done||entry.length>=len)return;entry.push(i);drawE()};
- const del=()=>{if(done)return;entry.pop();drawE()};
+ const add=i=>{if(done)return;Snd.play('key');if(entry.length>=len)return;entry.push(i);drawE()};
+ const del=()=>{if(done)return;Snd.play('key');entry.pop();drawE()};
  const ok=()=>{
-  if(done)return;if(entry.length<len){$('gfb').innerHTML='<span class="b">Yana '+(len-entry.length)+' ta belgi kerak</span>';return}
+  if(done)return;Snd.play('key');if(entry.length<len){$('gfb').innerHTML='<span class="b">Yana '+(len-entry.length)+' ta belgi kerak</span>';return}
   done=true;let c=0;slots.forEach((s,i)=>{const g=entry[i]===code[i];if(g)c++;s.className=g?'ok':'bad'});
   document.querySelectorAll('.spad button').forEach(b=>{b.disabled=true});
   const pts=c*20+(c===len?50:0);M.cur.mem={len,correct:c};M.score+=pts;hud();
@@ -563,7 +650,7 @@ function gateLogic(){
  ov('<div class="gIcon">🧩</div><h2>Navigatsiya</h2><p class="mini">Keyingi sektor koordinatasi — qatorning davomi. Qoidani toping.</p>'+
   '<div class="series">'+q.shown.join(' <i>→</i> ')+' <i>→</i> <span class="q">?</span></div><div class="lbar"><i id="lbar"></i></div><div class="entry" id="entry">·</div>'+
   '<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(d=>'<button data-k="'+d+'">'+d+'</button>').join('')+'<button data-k="del" aria-label="O‘chirish">⌫</button><button data-k="0">0</button><button data-k="ok" class="okb">OK</button></div><div class="fbk" id="gfb"></div>');
- const key=k=>{if(G.done)return;if(k==='del')G.val=G.val.slice(0,-1);else if(k==='ok'){if(G.val)finishLogic(G.val);return}else if(G.val.length<5)G.val+=k;$('entry').textContent=G.val||'·'};
+ const key=k=>{if(G.done)return;Snd.play('key');if(k==='del')G.val=G.val.slice(0,-1);else if(k==='ok'){if(G.val)finishLogic(G.val);return}else if(G.val.length<5)G.val+=k;$('entry').textContent=G.val||'·'};
  document.querySelectorAll('.pad button').forEach(b=>tap(b,()=>key(b.dataset.k)));
  onKey=e=>{if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace'){e.preventDefault();key('del')}else if(e.key==='Enter'){e.preventDefault();key('ok')}};
 }
@@ -612,7 +699,7 @@ function sectorReport(){
   '<div class="rows">'+rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')+'</div>'+
   (c.changes.length?'<div class="chg">'+c.changes.map(x=>'<span class="'+(x.to>x.from?'up':'down')+'">'+(x.to>x.from?'📈 ':'📉 ')+x.name+': '+x.from+' → '+x.to+'</span>').join('')+'</div>':'')+
   '<button class="primary big" id="nextSec">'+(last?'🏁 Missiya natijasi':'Keyingi sektor →')+'</button></div>');
- hud();tap($('nextSec'),nextSector);onKey=e=>{if(e.key==='Enter')nextSector()};
+ hud();tap($('nextSec'),nextSector,'click');onKey=e=>{if(e.key==='Enter')nextSector()};
 }
 function missionReport(){
  state='mission';onKey=null;
@@ -632,7 +719,7 @@ function missionReport(){
   (best&&best!==weak?'<p class="mini" style="margin-top:10px">Eng kuchli tomoningiz bu missiyada: <b>'+best.i+' '+best.n+'</b></p>':'')+
   '<div class="panel in"><h3>Qiyinlik darajalari</h3><div class="lvls">'+LV.map(l=>{const c=ch[l.k],m=c&&c.to!==c.from;return '<div class="lv"><span>'+l.i+'</span><b>'+lvText(l.k,data.levels[l.k])+'</b><small>'+l.n+(m?' <em class="'+(c.to>c.from?'up':'down')+'">'+(c.to>c.from?'▲':'▼')+'</em>':'')+'</small></div>'}).join('')+'</div></div>'+
   '<div class="actions"><button class="secondary" id="homeBtn">Bosh sahifa</button><button class="primary" id="againBtn">🚀 Yana missiya</button></div></div>');
- hud();haptic('success');tap($('homeBtn'),quitMission);tap($('againBtn'),startMission);
+ hud();haptic('success');tap($('homeBtn'),quitMission,'click');tap($('againBtn'),startMission,'click');
 }
 function quitMission(){
  showMenu(false);
@@ -647,15 +734,15 @@ function quitMission(){
 /* ---- pauza ---- */
 const canPause=()=>state!=='home'&&!$('game').hidden;
 function showMenu(confirm){$('pMenu').hidden=!!confirm;$('pConfirm').hidden=!confirm}
-function pause(confirm){if(!canPause())return;if(!paused){paused=true;input.bL=input.bR=input.kL=input.kR=false;dragId=null;['bL','bR'].forEach(id=>$(id).classList.remove('on'))}showMenu(confirm);$('pauseLayer').hidden=false}
+function pause(confirm){if(!canPause())return;if(!paused){paused=true;Snd.play('pause');input.bL=input.bR=input.kL=input.kR=false;dragId=null;['bL','bR'].forEach(id=>$(id).classList.remove('on'))}showMenu(confirm);$('pauseLayer').hidden=false}
 const LAND=matchMedia('(orientation:landscape) and (max-height:520px) and (pointer:coarse)');
 const landGuard=()=>{if(LAND.matches&&canPause()&&!paused)pause(false)};
 if(LAND.addEventListener)LAND.addEventListener('change',landGuard);else LAND.addListener(landGuard);
-function resume(){if(!paused||LAND.matches)return;paused=false;$('pauseLayer').hidden=true;showMenu(false);lastReal=performance.now();if(state==='brief'&&M&&!M.codeShown)briefing()}
+function resume(){if(!paused||LAND.matches)return;paused=false;Snd.play('resume');$('pauseLayer').hidden=true;showMenu(false);lastReal=performance.now();if(state==='brief'&&M&&!M.codeShown)briefing()}
 /* orqaga: Telegram BackButton, Android/brauzer orqaga, Esc */
 function onBack(){if(state==='home')return;if(!paused)return pause(false);if(!$('pConfirm').hidden)return showMenu(false);resume()}
 window.addEventListener('popstate',()=>{if(state==='home'||$('game').hidden)return;try{history.pushState({orbita:1},'')}catch(e){}onBack()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{Snd.vis(document.hidden);if(document.hidden)pause()});
 window.addEventListener('blur',()=>{if(state==='flight')pause()});
 
 /* ================= boshqaruv ================= */
@@ -684,9 +771,9 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')input.kL=false;if(k==='ArrowRight'||k==='d'||k==='D')input.kR=false});
 tap($('pauseBtn'),()=>{paused?resume():pause(false)});
 tap($('resumeBtn'),resume);
-tap($('quitBtn'),()=>showMenu(true));
-tap($('yesQuit'),quitMission);
-tap($('noQuit'),()=>showMenu(false));
+tap($('quitBtn'),()=>showMenu(true),'click');
+tap($('yesQuit'),quitMission,'click');
+tap($('noQuit'),()=>showMenu(false),'click');
 tap($('exitBtn'),()=>pause(true));
 
 /* ================= bosh sahifa ================= */
@@ -702,7 +789,9 @@ function renderHome(){
  $('stM').textContent=num(data.missions);$('stB').textContent=num(data.best);$('stS').textContent=curStreak();
  $('startBtn').textContent=data.missions?'🚀 Yangi missiya':'🚀 Missiyani boshlash';
 }
-tap($('startBtn'),startMission);
+Snd.ui=()=>['sndHome','sndPause'].forEach(id=>$(id).setAttribute('aria-pressed',String(Snd.on)));
+['sndHome','sndPause'].forEach(id=>$(id).addEventListener('click',()=>Snd.setOn(!Snd.on)));Snd.ui();
+tap($('startBtn'),startMission,'click');
 renderHome();
 </script>
 </body>

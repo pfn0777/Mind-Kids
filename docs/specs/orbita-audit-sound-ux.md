@@ -97,6 +97,33 @@ Dvigatel: Web Audio sintezi, tashqi fayl yo'q (bitta-fayl ruhi saqlanadi). `mind
 
 **S5 — haptic.** `haptic()` ga `navigator.vibrate` zaxirasi (faqat Telegram haptic yo'q bo'lganda, `vibrate` mavjud bo'lsa): success 15 ms, error [30,40,30], warning 25 ms, light 8 ms. Haptic faqat: darvoza to'ldi, oshib ketdi, asteroid, qoida o'zgardi, noto'g'ri bosish, kod/navigatsiya natijasi, **va** ⚡ SIGNAL bosilganda `light` (tasdiq). Har shar yig'ishda vibratsiya YO'Q.
 
+### Faza 2 bo'linishi (foydalanuvchi qarori, 2026-10-05)
+- **2a (hozirgi):** `Snd` dvigateli + to'liq `SFX` jadvali + `CFG.audio`, S1, S3, S4. O'yinga faqat 8 ta ID ulanadi: `click`, `pause`, `resume`, `codeTick`, `lock`, `key`, `orbPos`, `orbNeg`.
+- **2b (keyin, alohida ruxsat):** S2 ning qolgan hodisalari (countdown, hit/wrong, qoida, darvoza, overshoot, asteroid, parvoz tugadi, ok/bad, sektor, win, record) + S5 haptic. 2b da hal qilinadi: darvoza/overshoot paytida `orb` tovushi almashtiriladimi yoki ustiga qo'shiladimi.
+
+**2a — tasdiqlangan farqlar (S1–S4 ga tuzatish):**
+1. `key` (S2 jadvalida yo'q edi): sine 620 Hz, 40 ms, vol .08 — kod va navigatsiya padidagi barcha tugmalar, ⌫ va OK ham.
+2. `SFX` yozuvida `ui:1` bayrog'i: `click`, `pause`, `resume` pauza ochiq bo'lsa ham chalinadi; qolgan (o'yin) tovushlari pauzada bloklanadi.
+3. Unlock hodisalari: `pointerdown`, `pointerup`, `touchend`, `keydown`, `click` (document, capture). Touch'da faollashtiruvchi hodisa `pointerup/touchend`, shuning uchun birinchi tapning o'zi jim bo'lishi mumkin. Unlock har gesture'da `ctx.state!=='running'` bo'lsa `resume()` qiladi (iOS "interrupted" holatidan tiklanish).
+4. S4: bosh sahifa `.top` da 44×44 SVG ikonka tugma (`#sndHome`); pauza menyusida "Ovoz" yorlig'i + SVG bilan keng tugma (`#sndPause`, balandlik ≥48). `aria-label="Ovoz"` doimiy, holat `aria-pressed` bilan.
+5. Ovoz o'chiq bo'lsa `AudioContext` yaratilmaydi; yoqilganda (shu click gesture ichida) yaratiladi va `click` tasdiq tovushi chalinadi.
+
+**2a — dvigatel:**
+- Yangi banner `/* ================= ovoz ================= */` "saqlash" bo'limidan keyin, "signal qoidalari" dan oldin (check skriptlari `'use strict'`…`/* ================= holat` oralig'ini baholaydi).
+- `CFG.audio={master:.6,maxVoices:6,throttleMs:60,logMax:200}`; `SND_KEY='mpro_orbita_snd'`.
+- `SFX`: `id → {ui?, n:[{f,to?,d,type,vol,at}], noise?:{lp,d,vol}}` — S2 dagi barcha hodisalar + `key`. Mind Kids `ok/bad/win` qiymatlari `mind-kids.html` ~211–214 dan.
+- Zanjir: ovoz `GainNode` → master `GainNode(CFG.audio.master)` → `DynamicsCompressorNode` → destination. Shovqin buferi unlock'da bir marta yaratiladi.
+- `Snd.play(id)` faqat ID oladi (qiymat/belgi argumenti yo'q). Darvozalar tartibi: ctx yo'q yoki gesture yo'q → `gesture`; `!on` → `off`; `ctx.state!=='running'` → `ctx`; `isPaused()&&!ui` → `paused`; bir xil ID `throttleMs` ichida → `throttle`; faol ovoz guruhlari ≥`maxVoices` → `voices` (yangisi tashlanadi).
+- `Snd.vis(hidden)`: hidden → `suspend()`, visible → `on` bo'lsa `resume()`. `Snd.isPaused` standart `()=>false`, `holat` dan keyin `()=>paused` ga almashtiriladi.
+- Ulanish joylari: `briefing` step (belgi → `codeTick`, yashirildi → `lock`); `collect` boshida `o.v>0?'orbPos':'orbNeg'`; kod darvozasi `add/del/ok` va navigatsiya `key` closure'lari ichida `key`; `pause()` o'tishda `pause`, `resume()` muvaffaqiyatda `resume`; `visibilitychange` → `Snd.vis`; `tap(el,fn,snd)` ixtiyoriy 3-argument → `click`: startBtn, goFly, nextSec, homeBtn, againBtn, quitBtn, yesQuit, noQuit. `pauseBtn/resumeBtn/exitBtn` da `click` yo'q; ⚡ SIGNAL 2a da jim.
+- Xatolar `console.warn` bilan (jim `catch` yo'q).
+
+**2a — `Snd.log` test hook:** standart `null`; test `Snd.log=[]` ni `page.evaluate` bilan o'rnatadi (URL parametri yoki `window` bayrog'i yo'q). Har `play()` urinishi: `{id,ok,why,f}` (`f` — jadvaldagi chastotalar). `logMax` bilan cheklangan, shaxsiy ma'lumot yo'q, prodda narxi bitta `if`.
+
+**2a — tekshiruv:** `scripts/check-orbita-audio.js` (yangi; `check-orbita.js` 60 qatorda qoladi). Uslub o'sha: bog'liqliksiz node, HTML matn sifatida. Statik: har `Snd.play(` argumenti literal yoki `shart?'a':'b'`; har ID `SFX` da bor; `showSig` tanasida va `F.sig=Object.assign` qatorida `Snd.` yo'q; `codeTick` faqat bitta chaqiruv joyida, `SFX` da belgiga xos ID yo'q; orb sharti faqat `o.v>0`. Dvigatel (soxta `AudioContext` + soxta soat): gesturedan oldin ctx/tugun yo'q; mute → 0 tugun, `localStorage` yoziladi, unlock ctx yaratmaydi; `ui:false` pauzada bloklanadi, `ui:true` o'tadi; throttle 59/61 ms; polifoniya ≤6; `SFX` dagi HAR ID xatosiz chalinadi va ≥1 tugun yaratadi; `vis(true)`→`suspend`, `vis(false)`→`resume`. Playwright e2e repo'ga qo'shilmaydi — qabulda Playwright MCP bilan qo'lda.
+
+**2a — qabul mezonlari:** 11 (a)–(e) quyidagicha aniqlashtiriladi: (a) gesturedan oldin `Snd.ctx===null`, `play` → `why:'gesture'`, real tugun 0; birinchi tapdan keyin `running`. (b) kod uzunligi 3 va 6 da `codeTick` soni = uzunlik, hammasi bir xil; ≥5 signal paydo bo'lishida log'da yozuv yo'q; `collect` `+1,+9,−1,−6` → `orbPos,orbPos,orbNeg,orbNeg`; padlardagi barcha tugmalar `key`. (c) mute → `mpro_orbita_snd==='0'`, `aria-pressed="false"`, qisqartirilgan (`CFG.flight=5`) missiya oxirigacha o'ynaladi, real tugun soni o'zgarmaydi, qayta yuklashda saqlanadi; localStorage bloklangan bo'lsa standart yoqilgan + `console.warn`. (d) hidden → `suspended`, visible → `running`. (e) konsolda xato yo'q. Qo'shimcha: pauzada `codeTick/orb*` → `paused`, `click/pause/resume` o'tadi; ikkala tugma ≥44×44 (320 va 360 kenglikda), gorizontal scroll yo'q; Faza 1 mezonlari 1–3 regressiyasiz; 16-band.
+
 ### Faza 3 — Effektlar
 Byudjet: bir vaqtda ko'rinadigan asosiy effekt ≤2; zarrachalar ≤120; `shadowBlur` faqat kemada; dt chegarasi 50 ms saqlanadi.
 - **E1 Urilish:** silkinishga qo'shimcha sahnada qizil chekka vinyetka (alpha ≤.35, ≤200 ms), kemada halqa.
@@ -158,6 +185,10 @@ Hammasi brauzerda (`python -m http.server 8765`, Playwright) tekshiriladi.
 17. Samaradorlik: Chrome DevTools CPU 4× sekinlatish bilan 50 s parvozda kadr vaqti p95 ≤ 25 ms (effektlar byudjeti).
 
 ## Texnik
+- **Buyruqlar:**
+  - `node scripts/check-orbita.js` — sintaksis, sof logika, `adapt`, `CFG.hideSumLvl`, `.vercelignore`, landscape so'rovi sinxronligi.
+  - `node scripts/check-orbita-audio.js` — ovoz: S1 statik qoidalari + soxta `AudioContext` bilan dvigatel testlari (Faza 2a dan).
+  - `python -m http.server 8765` → `http://localhost:8765/mind-pro-orbita.html`.
 - Fayl: `mind-pro-orbita.html` (yagona fayl; zich uslub saqlanadi, qayta formatlanmaydi; Mind Kids'dagi kabi banner bo'limlari).
 - Yangi konstantalar `CFG` ga: `audio:{master:.6,maxVoices:6,throttleMs:60}`, `minN:{...}`, `fx:{maxParticles:120,rmParticles:20}`. Ovoz jadvali — alohida `SFX` obyekti. Raqamlar kod ichida tarqoq bo'lmaydi.
 - Bo'limlar: `Snd` va `haptic()` → "Telegram Mini App" bo'limi yonida; `SFX`/`Snd` → yangi "ovoz" bo'limi; effektlar → "kanvas"; U1/U2/U3 → CSS "GAME"; Z1 → `startFlight()` (qator ~458) va `energyHud()`; Z3 → `adapt()`; Z4 → `missionReport()`.
