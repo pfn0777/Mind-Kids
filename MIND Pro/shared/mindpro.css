@@ -132,11 +132,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 
 /* ================= 4. Components ================= */
 /* top bar + icon button */
-.mp-topbar { display: grid; grid-template-columns: var(--touch) 1fr var(--touch); align-items: center; min-height: var(--touch); }
+.mp-topbar { display: grid; grid-template-columns: minmax(calc(var(--touch) * 2), 1fr) minmax(0, auto) minmax(calc(var(--touch) * 2), 1fr); align-items: center; min-height: var(--touch); }
+.mp-topbar > :last-child { justify-self: end; }
+.mp-topbar__side { display: flex; align-items: center; }
 .mp-topbar__title { font: var(--t-label); color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mp-icon-btn {
   width: var(--touch); height: var(--touch); display: inline-grid; place-items: center;
-  padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink); cursor: pointer;
+  padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink); cursor: pointer; text-decoration: none;
 }
 .mp-icon-btn:active { background: var(--track); }
 

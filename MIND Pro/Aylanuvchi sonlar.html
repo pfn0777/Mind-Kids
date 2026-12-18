@@ -40,6 +40,7 @@
 
 <svg class="rn-sprite" aria-hidden="true" focusable="false">
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></symbol>
   <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></symbol>
   <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
@@ -52,7 +53,10 @@
 
 <div class="mp-screen rn-screen">
   <div class="mp-topbar">
-    <button class="mp-icon-btn" id="themeBtn" type="button" data-i18n-aria="rnTheme"><svg class="mp-svg" aria-hidden="true"><use href="#i-contrast"/></svg></button>
+    <div class="mp-topbar__side">
+<a class="mp-icon-btn" href="index.html" data-i18n-aria="home"><svg class="mp-svg" aria-hidden="true"><use href="#i-home"/></svg></a>
+<button class="mp-icon-btn" id="themeBtn" type="button" data-i18n-aria="rnTheme"><svg class="mp-svg" aria-hidden="true"><use href="#i-contrast"/></svg></button>
+</div>
     <div class="mp-topbar__title" id="title" data-i18n="rnName"></div>
     <button class="mp-icon-btn" id="pauseBtn" type="button" data-i18n-aria="pause"><svg class="mp-svg" aria-hidden="true"><use href="#i-pause"/></svg></button>
   </div>
@@ -465,6 +469,7 @@
 
   /* ── Init ── */
   TG.init();
+  TG.backButton(true, () => { location.href = 'index.html'; });
   buildStatic();
   refresh();
   openSheet($('ovStart'));
