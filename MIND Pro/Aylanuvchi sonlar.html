@@ -1,174 +1,474 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Aylanuvchi sonlar</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIND Pro - Rotating Numbers</title>
+<link rel="stylesheet" href="shared/mindpro.css">
 <style>
-/* VOICE: o'yin qurilmasi — qorong'i, fokuslangan, diqqat mashqi
-   IDEA: videodagi qora taxta — sonlar halqalarda aylanadi
-   PICTURE: taxtaning o'zi, ekran markazida, katta
-   COLOUR and TYPE: tun ko'ki #0b1220, oq sonlar, topilgani qizil #ff3b3b; Fredoka
-   LAYOUT: tepada taymer, o'rtada taxta, pastda sozlamalar */
-:root{color-scheme:dark;--bg:#05080f;--panel:#0b1220;--line:#25324a;--ink:#f4f6fb;--mute:#8b97ad;--red:#ff3b3b;--ok:#ffd34d}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1a2236 0%,var(--bg) 60%);color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:max(12px,env(safe-area-inset-top)) 12px 16px}
-.top{width:min(100%,560px);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.chip.low{color:var(--red);border-color:var(--red)}
-.chip{background:#0d1526;border:2px solid #3a4763;border-radius:14px;padding:6px 18px;font:700 clamp(24px,7vw,34px)/1 'JetBrains Mono',monospace;color:#fff3c4;letter-spacing:1px;box-shadow:inset 0 0 18px #000a}
-.stat{font-size:14px;color:var(--mute);min-width:84px}
-.stat b{display:block;font-size:24px;color:var(--ink);font-weight:600}
-.stat.r{text-align:right}
-.stat.next b{color:var(--ok)}
-.board{position:relative;width:min(100%,560px,calc(100vh - 230px));min-width:280px;aspect-ratio:1;background:radial-gradient(circle at 50% 50%,#121b2e 0%,#0a1020 55%,#070b16 100%);border:2px solid var(--line);border-radius:22px;overflow:hidden;touch-action:manipulation;box-shadow:0 20px 60px #000c,inset 0 0 40px #0008}
-.board::before{content:"";position:absolute;inset:8%;border-radius:50%;border:1px solid #ffffff08;box-shadow:0 0 0 12vmin #ffffff03 inset}
-.n{position:absolute;left:0;top:0;border:0;background:none;color:#fff;font-family:Fredoka,sans-serif;font-weight:600;line-height:1;padding:.25em .2em;cursor:pointer;user-select:none;will-change:transform;text-shadow:0 2px 6px #000}
-.n.done{color:var(--red);text-shadow:0 0 12px #ff3b3b88;cursor:default}
-.n.bad{animation:bad .35s}
-@keyframes bad{0%,100%{color:#fff}30%,70%{color:#ff9a3b;filter:brightness(1.6)}}
-.n.hint{color:var(--ok)}
-.ctrl{width:min(100%,560px);display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center;justify-content:center}
-.seg{display:flex;background:#0d1526;border:1px solid var(--line);border-radius:12px;padding:3px}
-.seg button{border:0;background:none;color:var(--mute);font:600 15px Fredoka,sans-serif;padding:0 12px;min-height:38px;border-radius:9px;cursor:pointer}
-.seg button.on{background:#24324e;color:#fff}
-.lbl{font-size:13px;color:var(--mute);margin-right:2px}
-.go{border:0;background:var(--red);color:#fff;font:700 16px Fredoka,sans-serif;min-height:44px;padding:0 22px;border-radius:12px;cursor:pointer}
-button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#05080fd9;backdrop-filter:blur(3px);text-align:center;padding:20px;z-index:5}
-.ov[hidden]{display:none}
-.ov h1{margin:0;font-size:clamp(26px,7vw,40px);line-height:1.05}
-.ov p{margin:0;color:var(--mute);max-width:34ch}
-.ov .big{font:700 clamp(40px,12vw,64px)/1 'JetBrains Mono',monospace;color:#fff3c4}
-@media(prefers-reduced-motion:reduce){.n.bad{animation:none}}
+  /* rotating_numbers only: layout glue. Tokens only, no raw colours. */
+  .rn-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  /* topbar, HUD, progress, zone (status row + round board) */
+  .rn-screen { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .rn-status { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); margin: 0; }
+  .rn-next { display: flex; align-items: baseline; gap: var(--s2); font: var(--t-title); color: var(--muted); white-space: nowrap; }
+  .rn-next b { font: var(--t-display); color: var(--ink); min-width: 2ch; }
+  .rn-round { font: var(--t-label); color: var(--muted); white-space: nowrap; }
+  .rn-best { justify-self: end; }
+  /* board: integer-px circle inside the size container */
+  .rn-board {
+    position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; border-radius: 50%;
+    background: var(--surface); box-shadow: inset 0 0 0 var(--line-w) var(--line); overflow: hidden; touch-action: manipulation;
+  }
+  @supports (width: round(down, 10px, 3px)) { .rn-board { width: round(down, min(100cqw, 100cqh), 1px); } }
+  .rn-num {
+    position: absolute; left: 0; top: 0; margin: 0; padding: 0 .2em; border: 0; border-radius: var(--r-pill); background: transparent;
+    color: var(--ink); font: 700 1rem/1.2 var(--font); font-variant-numeric: tabular-nums; pointer-events: none; will-change: transform;
+    transition: background-color var(--d-fast) var(--ease), color var(--d-fast) var(--ease);
+  }
+  .rn-num[data-state="correct"] { color: var(--muted); }
+  .rn-num[data-state="wrong"] { color: var(--bad); background: var(--bad-soft); animation: none; }
+  .rn-num[data-state="hint"] { color: var(--accent-text); background: var(--accent-soft); }
+  .rn-toast {
+    bottom: auto; top: calc(max(var(--s4), env(safe-area-inset-top)) + var(--touch) + var(--s2));
+    width: max-content; max-width: calc(100vw - 2 * var(--s4)); text-align: center;
+  }
+  .mp-sheet__row .mp-seg button { padding: 0 var(--s3); }
 </style>
 </head>
-<body>
-<div class="top">
-  <div class="stat next">Keyingi<b id="nx">1</b></div>
-  <div class="chip" id="tm">00:00</div>
-  <div class="stat r">Xato<b id="er">0</b></div>
+<body class="mp-no-scroll">
+
+<svg class="rn-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+</svg>
+
+<div class="mp-rotate" role="alert">
+  <svg class="mp-svg" aria-hidden="true"><use href="#i-rotate"/></svg>
+  <span data-i18n="rnRotate"></span>
 </div>
 
-<div class="board" id="board">
-  <div class="ov" id="ov">
-    <h1 id="ovT">Sonlarni toping</h1>
-    <p id="ovP">1 dan boshlab sonlarni tartib bilan bosing. 1 daqiqa ichida hammasini topishga ulguring!</p>
-    <div class="big" id="ovBig" hidden></div>
-    <p id="ovBest"></p>
-    <button class="go" id="start">Boshlash</button>
+<div class="mp-screen rn-screen">
+  <div class="mp-topbar">
+    <button class="mp-icon-btn" id="themeBtn" type="button" data-i18n-aria="rnTheme"><svg class="mp-svg" aria-hidden="true"><use href="#i-contrast"/></svg></button>
+    <div class="mp-topbar__title" id="title" data-i18n="rnName"></div>
+    <button class="mp-icon-btn" id="pauseBtn" type="button" data-i18n-aria="pause"><svg class="mp-svg" aria-hidden="true"><use href="#i-pause"/></svg></button>
+  </div>
+  <div class="mp-hud">
+    <div class="mp-score"><span data-i18n="score"></span> <b id="score">0</b></div>
+    <div class="mp-lives" id="lives" role="img"></div>
+    <div class="mp-score rn-best"><span data-i18n="best"></span> <b id="best">0</b></div>
+  </div>
+  <div class="mp-progress" role="presentation"><div class="mp-progress__bar" id="bar" style="--p:0"></div></div>
+  <div class="mp-zone">
+    <p class="rn-status">
+      <span class="rn-next"><span data-i18n="rnNext"></span><b id="nextN">1</b></span>
+      <span class="rn-round" id="roundTxt" aria-live="polite"></span>
+    </p>
+    <div class="mp-board-wrap"><div class="rn-board" id="board"></div></div>
   </div>
 </div>
 
-<div class="ctrl">
-  <span class="lbl">Sonlar</span>
-  <div class="seg" id="cnt"><button data-v="25">25</button><button data-v="40" class="on">40</button><button data-v="50">50</button></div>
-  <span class="lbl">Tezlik</span>
-  <div class="seg" id="spd"><button data-v="0">0</button><button data-v="1" class="on">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
-  <button class="go" id="re">Qayta</button>
+<!-- start -->
+<div class="mp-overlay" id="ovStart" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+  <div class="mp-sheet">
+    <h3 class="mp-sheet__title" id="startTitle" data-i18n="rnName"></h3>
+    <p class="mp-sheet__text" data-i18n="rnRules"></p>
+    <div class="mp-sheet__block">
+      <div class="mp-sheet__row"><span data-i18n="language"></span><div class="mp-seg" role="group" data-lang-seg></div></div>
+    </div>
+    <div class="mp-actions"><button class="mp-btn" id="startBtn" type="button" data-i18n="start"></button></div>
+  </div>
 </div>
 
+<!-- pause -->
+<div class="mp-overlay" id="ovPause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+  <div class="mp-sheet">
+    <h3 class="mp-sheet__title" id="pauseTitle" data-i18n="pause"></h3>
+    <div class="mp-sheet__block">
+      <div class="mp-sheet__row"><span data-i18n="language"></span><div class="mp-seg" role="group" data-lang-seg></div></div>
+    </div>
+    <div class="mp-actions">
+      <button class="mp-btn" id="resumeBtn" type="button" data-i18n="resume"></button>
+      <button class="mp-btn mp-btn--ghost" id="restartBtn" type="button" data-i18n="rnRestart"></button>
+    </div>
+  </div>
+</div>
+
+<!-- result -->
+<div class="mp-overlay" id="ovResult" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="mp-sheet">
+    <h3 class="mp-sheet__title" id="resultTitle" data-i18n="gameOver"></h3>
+    <div class="mp-sheet__score" id="resScore">0</div>
+    <span class="mp-chip" id="resChip" data-i18n="newRecord" hidden></span>
+    <div class="mp-sheet__block">
+      <div class="mp-sheet__row"><span data-i18n="rnReached"></span><b id="resRound">1</b></div>
+      <div class="mp-sheet__row"><span data-i18n="rnErrors"></span><b id="resErr">0</b></div>
+      <div class="mp-sheet__row"><span data-i18n="accuracy"></span><b id="resAcc">0%</b></div>
+      <div class="mp-sheet__row"><span data-i18n="best"></span><b id="resBest">0</b></div>
+    </div>
+    <div class="mp-actions"><button class="mp-btn" id="againBtn" type="button" data-i18n="playAgain"></button></div>
+  </div>
+</div>
+
+<div class="mp-toast mp-toast--float rn-toast" id="toast" role="status"></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="shared/telegram.js"></script>
+<script src="shared/theme.js"></script>
+<script src="shared/audio.js"></script>
+<script src="shared/scoreManager.js"></script>
+<script src="shared/core.js"></script>
 <script>
-{
-const board=document.getElementById('board'),ov=document.getElementById('ov'),
-  tm=document.getElementById('tm'),nx=document.getElementById('nx'),er=document.getElementById('er');
-const LIMIT=60000;let N=40,SPD=1,items=[],next=1,errs=0,t0=0,running=false,fs=.07,last=0,clock=0;
+(() => {
+  'use strict';
+  const C = window.MPCore;
+  if (!C) { console.error('[rotating] MPCore missing'); return; }
 
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-const bestKey=()=>'aylsonlar2_'+N+'_'+SPD;
-const getBest=()=>{try{return +localStorage.getItem(bestKey())||0}catch(e){return 0}};
-const setBest=v=>{try{localStorage.setItem(bestKey(),v)}catch(e){}};
+  /* ── Constants ── */
+  const GAME_ID = 'rotating_numbers';
+  const LIVES = 3;
+  const TOAST_MS = 1000;
+  const WRONG_MS = 300;
+  const FONT_MIN_PX = 14;
+  const HEART_HTML = '<svg class="mp-heart" aria-hidden="true"><use href="#i-heart"/></svg>';
+  const PAUSABLE = ['play', 'clear', 'reveal'];
 
-// Halqalar: sonlar teng oraliqda, har halqa o'z tezligida aylanadi
-function build(){
-  board.querySelectorAll('.n').forEach(e=>e.remove());
-  const R=.43,k=Math.max(2,Math.round((Math.sqrt(1+4*N/Math.PI)-1)/2));
-  const radii=[...Array(k)].map((_,i)=>R*(i+1)/k),sum=radii.reduce((a,b)=>a+b,0);
-  const raw=radii.map(r=>N*r/sum),cnt=raw.map(Math.floor);
-  let left=N-cnt.reduce((a,b)=>a+b,0);
-  raw.map((v,i)=>[v-cnt[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>cnt[i]++);
-  const slots=[];
-  radii.forEach((r,ring)=>{
-    const off=Math.random()*6.28,w=(ring%2?1:-1)*(.12+.04*ring);
-    for(let j=0;j<cnt[ring];j++)slots.push({r,a:off+j*2*Math.PI/cnt[ring],w});
+  C.extend({
+    uz: {
+      rnName: 'Aylanuvchi sonlar', rnRotate: 'Telefonni tik tuting', rnTheme: 'Mavzu', rnRestart: 'Qayta boshlash',
+      rnRules: "Sonlarni 1 dan boshlab tartib bilan bosing. Xato bosish vaqtdan 3 soniya oladi. Vaqt tugasa jon ketadi. 3 jon bor.",
+      rnNext: 'Keyingi:', rnRound: 'Raund {n}', rnNum: 'Son {n}', rnReached: 'Erishilgan raund', rnErrors: 'Xatolar'
+    },
+    ru: {
+      rnName: 'Вращающиеся числа', rnRotate: 'Держите телефон вертикально', rnTheme: 'Тема', rnRestart: 'Начать заново',
+      rnRules: 'Нажимайте числа по порядку, начиная с 1. Ошибка отнимает 3 секунды. Если время вышло, теряется жизнь. Всего 3 жизни.',
+      rnNext: 'Дальше:', rnRound: 'Раунд {n}', rnNum: 'Число {n}', rnReached: 'Достигнутый раунд', rnErrors: 'Ошибки'
+    },
+    en: {
+      rnName: 'Rotating Numbers', rnRotate: 'Hold the phone upright', rnTheme: 'Theme', rnRestart: 'Restart',
+      rnRules: 'Tap the numbers in order, starting from 1. A wrong tap costs 3 seconds. When time runs out you lose a life. You have 3 lives.',
+      rnNext: 'Next:', rnRound: 'Round {n}', rnNum: 'Number {n}', rnReached: 'Round reached', rnErrors: 'Mistakes'
+    }
   });
-  const arc=2*Math.PI*sum/N;
-  fs=Math.min(arc,R/k)*.5;
-  const nums=shuffle([...Array(N)].map((_,i)=>i+1));
-  items=slots.map((o,i)=>{
-    const b=document.createElement('button');
-    b.className='n';b.textContent=nums[i];b.dataset.n=nums[i];b.setAttribute('aria-label','son '+nums[i]);
-    board.appendChild(b);
-    return Object.assign({el:b,n:nums[i]},o);
+
+  /* PURE_START (tests extract this block) */
+  const RN_N_START = 15, RN_N_STEP = 5, RN_N_MAX = 40;
+  const RN_SPD_BASE = 1, RN_SPD_STEP = 0.25, RN_SPD_MAX = 3;
+  const RN_SEC_PER_NUM = 2, RN_PENALTY_S = 3;
+  const RN_HIT_PX = 22, RN_REVEAL_MS = 1000, RN_CLEAR_MS = 1000;
+  const RN_SPD_FROM = (RN_N_MAX - RN_N_START) / RN_N_STEP + 1;   // first level at max count: speed starts rising after it
+  const RN_RADIUS = 0.43, RN_RING_MIN = 2, RN_FS_RATIO = 0.5, RN_W_BASE = 0.12, RN_W_STEP = 0.04;
+  const RN_DT_MAX_S = 0.05, RN_MS = 1000, RN_TAU = Math.PI * 2;
+  function levelCfg(L) {
+    const lv = Math.max(1, Math.floor(L) || 1);
+    const n = Math.min(RN_N_MAX, RN_N_START + RN_N_STEP * (lv - 1));
+    const spd = lv <= RN_SPD_FROM ? RN_SPD_BASE : Math.min(RN_SPD_MAX, RN_SPD_BASE + RN_SPD_STEP * (lv - RN_SPD_FROM));
+    return { n, spd, timeS: RN_SEC_PER_NUM * n };
+  }
+  // rings: count per ring (largest remainder, sum = n) and glyph size as a fraction of the board width
+  function layoutSlots(n) {
+    const k = Math.max(RN_RING_MIN, Math.round((Math.sqrt(1 + 4 * n / Math.PI) - 1) / 2));
+    const radii = Array.from({ length: k }, (_, i) => RN_RADIUS * (i + 1) / k);
+    const sum = radii.reduce((a, b) => a + b, 0);
+    const raw = radii.map(r => n * r / sum);
+    const counts = raw.map(Math.floor);
+    const left = n - counts.reduce((a, b) => a + b, 0);
+    raw.map((v, i) => [v - counts[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(p => { counts[p[1]]++; });
+    const fs = Math.min(RN_TAU * sum / n, RN_RADIUS / k) * RN_FS_RATIO;
+    return { k, radii, counts, fs };
+  }
+  function shuffle(arr, rnd) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor((rnd || Math.random)() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  // items own their angle: {n, r, a, w, x, y, found}; neighbouring rings turn in opposite directions
+  function makeItems(n, rnd) {
+    const r = rnd || Math.random;
+    const lay = layoutSlots(n);
+    const nums = shuffle(Array.from({ length: n }, (_, i) => i + 1), rnd);
+    const items = [];
+    lay.radii.forEach((rad, ring) => {
+      const off = r() * RN_TAU, w = (ring % 2 ? 1 : -1) * (RN_W_BASE + RN_W_STEP * ring);
+      for (let j = 0; j < lay.counts[ring]; j++) items.push({ n: nums[items.length], r: rad, a: off + j * RN_TAU / lay.counts[ring], w, x: 0, y: 0, found: false });
+    });
+    return { items, fs: lay.fs };
+  }
+  function clampDt(ms) { return Math.min(RN_DT_MAX_S, Math.max(0, ms / RN_MS)); }
+  function stepAngle(a, w, spd, dt) { return a + w * spd * dt; }
+  function tickTime(left, dt) { return Math.max(0, left - dt); }
+  function penalize(left) { return Math.max(0, left - RN_PENALTY_S); }
+  function hitRadius(glyphPx) { return Math.max(RN_HIT_PX, glyphPx / 2); }
+  // closest not-yet-found item within radius r of (x, y), or null
+  function nearest(items, x, y, r) {
+    let best = null, bd = r * r;
+    for (const it of items) {
+      if (it.found) continue;
+      const d = (it.x - x) * (it.x - x) + (it.y - y) * (it.y - y);
+      if (d <= bd) { bd = d; best = it; }
+    }
+    return best;
+  }
+  /* PURE_END */
+  window.MPRotating = { levelCfg, layoutSlots, makeItems, clampDt, stepAngle, tickTime, penalize, hitRadius, nearest };
+
+  /* ── State ── */
+  const round = C.createRound();
+  const uiRound = C.createRound();
+  const lives = C.createLives(LIVES);
+  const g = { phase: 'idle', level: 1, score: 0, errors: 0, next: 1, timeLeft: 0, timeTotal: 1, items: [], fs: 0, size: 0, glyphPx: 0, frames: 0, after: null, pausedFrom: null, shownRound: '' };
+  window.MPRotating.game = g;
+
+  const $ = id => document.getElementById(id);
+  const board = $('board'), bar = $('bar'), livesEl = $('lives'), toastEl = $('toast');
+  let hearts = [], els = [];
+
+  /* ── Rendering ── */
+  function buildStatic() {
+    livesEl.innerHTML = HEART_HTML.repeat(LIVES);
+    hearts = Array.from(livesEl.children);
+  }
+
+  function setProgress(p) { bar.style.setProperty('--p', Math.max(0, Math.min(1, p))); }
+
+  function renderHud() {
+    $('score').textContent = g.score;
+    $('best').textContent = window.ScoreManager.best(GAME_ID) || 0;
+    hearts.forEach((h, i) => { if (i < lives.left) { h.removeAttribute('data-state'); h.classList.remove('is-losing'); } else h.dataset.state = 'lost'; });
+    livesEl.setAttribute('aria-label', C.T('livesLeft', { n: lives.left }));
+  }
+
+  function renderNext() { $('nextN').textContent = g.next > g.items.length ? '' : g.next; }
+
+  // live region text changes only when the round or language changes, never on a tap
+  function renderRound(force) {
+    const txt = g.phase === 'idle' ? '' : C.T('rnRound', { n: g.level });
+    if (!force && txt === g.shownRound) return;
+    g.shownRound = txt;
+    $('roundTxt').textContent = txt;
+  }
+
+  function renderSegs() {
+    document.querySelectorAll('[data-lang-seg]').forEach(el => {
+      el.innerHTML = C.LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === C.getLang()}">${l.toUpperCase()}</button>`).join('');
+    });
+  }
+
+  function refresh() {
+    C.applyI18n(document);
+    document.documentElement.setAttribute('lang', C.getLang());
+    renderSegs();
+    renderHud();
+    renderRound(true);
+    els.forEach(el => el.setAttribute('aria-label', C.T('rnNum', { n: el.textContent })));
+  }
+
+  function openSheet(el) { el.classList.add('is-open'); const b = el.querySelector('.mp-btn:not(:disabled)'); if (b) b.focus(); }
+  function closeSheet(el) { el.classList.remove('is-open'); }
+
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('is-open');
+    uiRound.next();
+    uiRound.later(TOAST_MS, () => toastEl.classList.remove('is-open'));
+  }
+  function hideToast() { uiRound.next(); toastEl.classList.remove('is-open'); }
+
+  /* ── Board geometry ── */
+  function place() {
+    const S = g.size;
+    g.items.forEach((it, i) => {
+      it.x = (0.5 + it.r * Math.cos(it.a)) * S;
+      it.y = (0.5 + it.r * Math.sin(it.a)) * S;
+      els[i].style.transform = `translate(${it.x}px, ${it.y}px) translate(-50%, -50%)`;
+    });
+  }
+
+  function layout() {
+    g.size = board.clientWidth;
+    g.glyphPx = Math.max(FONT_MIN_PX, g.fs * g.size);
+    els.forEach(el => { el.style.fontSize = g.glyphPx + 'px'; });
+    place();
+  }
+
+  function buildBoard(n) {
+    const made = MPRotating.makeItems(n);
+    g.items = made.items;
+    g.fs = made.fs;
+    board.innerHTML = g.items.map(it => `<button type="button" class="rn-num" tabindex="-1" data-state="default" data-n="${it.n}" aria-label="${C.T('rnNum', { n: it.n })}">${it.n}</button>`).join('');
+    els = Array.from(board.children);
+    layout();
+  }
+
+  function clearWrong() { els.forEach(el => { if (el.dataset.state === 'wrong') el.dataset.state = 'default'; }); }
+
+  /* ── Loop: runs only in 'play', stops when the round token changes ── */
+  function startLoop() {
+    const tok = round.token;
+    let last = 0;
+    const frame = ts => {
+      if (!round.alive(tok) || g.phase !== 'play') return;
+      const dt = last ? MPRotating.clampDt(ts - last) : 0;
+      last = ts;
+      g.frames++;
+      const spd = MPRotating.levelCfg(g.level).spd;
+      g.items.forEach(it => { it.a = MPRotating.stepAngle(it.a, it.w, spd, dt); });
+      place();
+      g.timeLeft = MPRotating.tickTime(g.timeLeft, dt);
+      setProgress(g.timeLeft / g.timeTotal);
+      if (g.timeLeft <= 0) { timeout(); return; }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+
+  /* ── Round flow ── */
+  function newBoard() {
+    round.next();
+    const cfg = MPRotating.levelCfg(g.level);
+    g.phase = 'play';
+    g.next = 1;
+    g.timeTotal = g.timeLeft = cfg.timeS;
+    buildBoard(cfg.n);
+    setProgress(1);
+    renderNext();
+    renderRound(false);
+    startLoop();
+  }
+
+  function loseLife() {
+    lives.lose();
+    const h = hearts[lives.left];
+    h.dataset.state = 'lost';
+    h.classList.remove('is-losing');
+    void h.getBoundingClientRect();
+    h.classList.add('is-losing');
+  }
+
+  function timeout() {
+    if (g.phase !== 'play') return;
+    g.phase = 'reveal';
+    round.next();
+    setProgress(0);
+    g.items.forEach((it, i) => { if (!it.found) els[i].dataset.state = 'hint'; });
+    showToast(C.T('timeUp'));
+    SoundFX.fail(); TG.haptic('error');
+    g.after = () => {
+      loseLife();
+      renderHud();
+      if (lives.isOver()) finishGame(); else newBoard();
+    };
+    round.later(RN_REVEAL_MS, g.after);
+  }
+
+  function boardCleared() {
+    g.phase = 'clear';
+    round.next();
+    SoundFX.success();
+    showToast(C.T('rnRound', { n: g.level + 1 }));
+    g.after = () => { g.level++; newBoard(); };
+    round.later(RN_CLEAR_MS, g.after);
+  }
+
+  function onPress(x, y) {
+    if (g.phase !== 'play') return;
+    const it = MPRotating.nearest(g.items, x, y, MPRotating.hitRadius(g.glyphPx));
+    if (!it) return;
+    const el = els[g.items.indexOf(it)];
+    if (it.n === g.next) {
+      it.found = true;
+      el.dataset.state = 'correct';
+      g.score++;
+      g.next++;
+      TG.haptic('light');
+      if (typeof SoundFX.tap === 'function') SoundFX.tap();
+      renderNext();
+      renderHud();
+      if (g.next > g.items.length) boardCleared();
+      return;
+    }
+    g.errors++;
+    el.dataset.state = 'wrong';
+    round.later(WRONG_MS, () => { if (el.dataset.state === 'wrong') el.dataset.state = 'default'; });
+    SoundFX.fail(); TG.haptic('error');
+    g.timeLeft = MPRotating.penalize(g.timeLeft);
+    setProgress(g.timeLeft / g.timeTotal);
+    if (g.timeLeft <= 0) timeout();
+  }
+
+  function finishGame() {
+    g.phase = 'over';
+    hideToast();
+    const hits = g.score;
+    const res = C.buildResult({ gameId: GAME_ID, score: g.score, correct: hits, total: hits + g.errors });   // records via ScoreManager.record
+    const isNew = res.isNewBest && g.score > 0;
+    if (isNew) { SoundFX.success(); TG.haptic('success'); }
+    $('resScore').textContent = g.score;
+    $('resRound').textContent = g.level;
+    $('resErr').textContent = g.errors;
+    $('resAcc').textContent = res.accuracy + '%';
+    $('resBest').textContent = res.best === null ? g.score : res.best;
+    $('resChip').hidden = !isNew;
+    renderHud();
+    openSheet($('ovResult'));
+  }
+
+  function startGame() {
+    ['ovStart', 'ovPause', 'ovResult'].forEach(id => closeSheet($(id)));
+    lives.reset();
+    g.level = 1; g.score = 0; g.errors = 0;
+    hideToast();
+    renderHud();
+    newBoard();
+  }
+
+  function pauseGame() {
+    if (!PAUSABLE.includes(g.phase)) return;
+    g.pausedFrom = g.phase;
+    round.next();
+    clearWrong();
+    g.phase = 'paused';
+    openSheet($('ovPause'));
+  }
+
+  function resumeGame() {
+    closeSheet($('ovPause'));
+    if (g.phase !== 'paused') return;
+    g.phase = g.pausedFrom;
+    if (g.pausedFrom === 'play') startLoop(); else g.after();
+  }
+
+  /* ── Events ── */
+  board.addEventListener('pointerdown', e => {
+    const rect = board.getBoundingClientRect();
+    onPress(e.clientX - rect.left, e.clientY - rect.top);
   });
-  sizeFont();place(0);
-}
-function sizeFont(){const S=board.clientWidth;items.forEach(o=>o.el.style.fontSize=(fs*S)+'px')}
-function place(t){
-  const S=board.clientWidth;
-  for(const o of items){
-    const a=o.a+o.w*SPD*t,x=(.5+o.r*Math.cos(a))*S,y=(.5+o.r*Math.sin(a))*S;
-    o.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;
-  }
-}
-function loop(ts){
-  const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;
-  clock+=dt;place(clock);
-  if(running){const l=LIMIT-(performance.now()-t0);if(l<=0){tm.textContent='00:00';finish()}else{tm.textContent=fmt(l+999);tm.classList.toggle('low',l<10000)}}
-  requestAnimationFrame(loop);
-}
-function reset(){
-  running=false;next=1;errs=0;nx.textContent=1;er.textContent=0;tm.textContent=fmt(LIMIT);tm.classList.remove('low');
-  build();
-  document.getElementById('ovT').textContent='Sonlarni toping';
-  document.getElementById('ovP').hidden=false;
-  document.getElementById('ovBig').hidden=true;
-  const b=getBest();document.getElementById('ovBest').textContent=b?'Eng yaxshi natija: '+bestTxt(b):'';
-  document.getElementById('start').textContent='Boshlash';
-  ov.hidden=false;
-}
-function start(){
-  if(!ov.hidden&&next>N){reset();return}
-  ov.hidden=true;running=true;t0=performance.now();
-}
-function finish(){
-  running=false;const found=next-1,all=found===N,leftMs=Math.max(0,LIMIT-(performance.now()-t0));
-  const score=found*100000+(all?Math.round(leftMs):0),b=getBest(),rec=score>b;if(rec)setBest(score);
-  document.getElementById('ovT').textContent=all?(rec?'Yangi rekord!':'Barakalla!'):'Vaqt tugadi!';
-  document.getElementById('ovP').hidden=true;
-  const big=document.getElementById('ovBig');big.hidden=false;
-  big.textContent=all?fmt(leftMs+999)+' qoldi':found+' / '+N;
-  document.getElementById('ovBest').textContent='Xatolar: '+errs+(rec?'':' · Rekord: '+bestTxt(b));
-  document.getElementById('start').textContent='Yana o\'ynash';
-  ov.hidden=false;
-}
-const bestTxt=b=>{const f=Math.floor(b/100000),l=b%100000;return f>=N?'hammasi, '+fmt(l+999)+' qoldi':f+' / '+N};
-board.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('.n');if(!b||!running||b.classList.contains('done'))return;
-  const n=+b.dataset.n;
-  if(n===next){
-    b.classList.add('done');next++;
-    if(next>N){nx.textContent='✓';finish()}else nx.textContent=next;
-  }else{
-    errs++;er.textContent=errs;
-    b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');
-  }
-});
-function seg(id,cb){
-  const s=document.getElementById(id);
-  s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-    s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(+b.dataset.v)});
-}
-seg('cnt',v=>{N=v;reset()});
-seg('spd',v=>{SPD=v;if(!running){const b=getBest();document.getElementById('ovBest').textContent=b?'Eng yaxshi natija: '+bestTxt(b):''}});
-document.getElementById('start').addEventListener('click',start);
-document.getElementById('re').addEventListener('click',reset);
-const ro=new ResizeObserver(()=>{sizeFont();place(clock)});ro.observe(board);
-reset();requestAnimationFrame(loop);
-}
+  document.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('button') : null;
+    if (b && b.dataset.lang) C.setLang(b.dataset.lang);
+  });
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+  $('restartBtn').addEventListener('click', startGame);
+  $('resumeBtn').addEventListener('click', resumeGame);
+  $('pauseBtn').addEventListener('click', pauseGame);
+  $('themeBtn').addEventListener('click', () => window.Theme.toggle());
+  new ResizeObserver(layout).observe(board);
+  C.onVisibilityPause({ pause: pauseGame });
+  C.onLangChange(refresh);
+
+  /* ── Init ── */
+  TG.init();
+  buildStatic();
+  refresh();
+  openSheet($('ovStart'));
+})();
 </script>
 </body>
 </html>

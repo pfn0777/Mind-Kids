@@ -52,7 +52,7 @@ test('bestFmt formats the best value', () => {
 test('GAMES lists only MIND Pro games', () => {
   assert.deepStrictEqual(
     Object.keys(ScoreManager.GAMES).sort(),
-    ['colors_game', 'fly_game', 'iq_game', 'math_game', 'mental_math']
+    ['colors_game', 'fly_game', 'iq_game', 'math_game', 'mental_math', 'rotating_numbers']
   );
 });
 
