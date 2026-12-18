@@ -8,7 +8,20 @@
 <style>
   /* fly_game only: layout glue and the fly/arrow art. Tokens only, no raw colours. */
   .fly-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
-  .fly-zone { grid-template-rows: minmax(0, 1fr); }
+  /* zone = size container; board is an integer-px square (cells + whole-px lines) near the top, status row centred in the rest */
+  .fly-zone { container-type: size; grid-template-rows: auto minmax(0, 1fr); margin-top: var(--s2); --fly-status-h: 3.5rem; }
+  .fly-zone .mp-board-wrap { container-type: normal; display: block; }
+  .fly-zone .mp-board { width: min(100cqw, calc(100cqh - var(--fly-status-h) - var(--s4))); justify-self: center; }
+  @supports (width: round(down, 10px, 3px)) {
+    .fly-zone .mp-board {
+      --fly-line: round(var(--line-w), 1px);
+      --fly-pad: calc((var(--cols) + 1) * var(--fly-line));
+      gap: var(--fly-line); padding: var(--fly-line);
+      justify-self: start;
+      width: calc(round(down, min(100cqw, 100cqh - var(--fly-status-h) - var(--s4)) - var(--fly-pad), var(--cols) * 1px) + var(--fly-pad));
+    }
+  }
+  .fly-status { align-self: center; min-height: 0; margin: 0; font: var(--t-title); color: var(--ink); text-align: center; overflow-wrap: anywhere; }
   .fly-best { justify-self: end; }
   .fly-art { width: 100%; height: 100%; display: block; }
   .fly-arrow { width: 96%; height: 96%; color: var(--accent-strong); stroke-width: 5; transform: rotate(var(--rot, 0deg)); }
@@ -91,6 +104,7 @@
   <div class="mp-progress" role="presentation"><div class="mp-progress__bar" id="bar" style="--p:0"></div></div>
   <div class="mp-zone fly-zone">
     <div class="mp-board-wrap"><div class="mp-board" id="board" style="--cols:5"></div></div>
+    <p class="fly-status" id="status" aria-live="polite"></p>
   </div>
   <button class="mp-btn" id="actionBtn" type="button" data-i18n="start"></button>
 </div>
@@ -198,19 +212,19 @@
       flyName: 'Pashsha', flyRotate: 'Telefonni tik tuting', flyTheme: 'Mavzu', flyRestart: 'Qayta boshlash',
       flyRule: "Pashsha maydon markazida turadi. U yo'qolgach, strelkalar uning yo'nalishini ko'rsatadi. Oxirida pashsha qayerda ekanini bosing.",
       flyDiff: 'Qiyinchilik', flyEasy: 'Oson', flyMedium: "O'rta", flyHard: 'Qiyin',
-      flySteps: 'Xodlar soni', flyWatch: 'Strelkalarni kuzating', flyTap: 'Pashsha qayerda?'
+      flySteps: 'Xodlar soni', flyWatch: 'Strelkalarni kuzating', flyTap: 'Pashsha qayerda?', flyReady: 'Pashsha markazda turibdi'
     },
     ru: {
       flyName: 'Муха', flyRotate: 'Держите телефон вертикально', flyTheme: 'Тема', flyRestart: 'Начать заново',
       flyRule: 'Муха стоит в центре поля. Когда она исчезнет, стрелки покажут её путь. В конце нажмите на клетку, где оказалась муха.',
       flyDiff: 'Сложность', flyEasy: 'Лёгкий', flyMedium: 'Средний', flyHard: 'Сложный',
-      flySteps: 'Количество ходов', flyWatch: 'Следите за стрелками', flyTap: 'Где муха?'
+      flySteps: 'Количество ходов', flyWatch: 'Следите за стрелками', flyTap: 'Где муха?', flyReady: 'Муха стоит в центре'
     },
     en: {
       flyName: 'Fly', flyRotate: 'Hold the phone upright', flyTheme: 'Theme', flyRestart: 'Restart',
       flyRule: 'The fly sits in the middle of the grid. When it vanishes, arrows show where it moves. At the end, tap where the fly landed.',
       flyDiff: 'Difficulty', flyEasy: 'Easy', flyMedium: 'Medium', flyHard: 'Hard',
-      flySteps: 'Moves', flyWatch: 'Watch the arrows', flyTap: 'Where is the fly?'
+      flySteps: 'Moves', flyWatch: 'Watch the arrows', flyTap: 'Where is the fly?', flyReady: 'The fly is in the center'
     }
   });
 
@@ -238,9 +252,9 @@
   if (FLY_STEPS.includes(storedSteps)) cfg.steps = storedSteps;
 
   const round = C.createRound();
-const ui = C.createRound();   // separate token: toast must survive round.next()
+  const ui = C.createRound();   // separate token: toast must survive round.next()
   const lives = C.createLives(LIVES);
-  const g = { phase: 'idle', titleKey: 'flyName', score: 0, rounds: 0, steps: [], target: 0, answerEnd: 0, answerTotal: 0, pausedFrom: null, after: null };
+  const g = { phase: 'idle', titleKey: 'flyName', score: 0, rounds: 0, steps: [], target: 0, answerEnd: 0, answerTotal: 0, pausedFrom: null, after: null, stepNo: 0 };
 
   const $ = id => document.getElementById(id);
   const board = $('board'), bar = $('bar'), actionBtn = $('actionBtn'), livesEl = $('lives');
@@ -301,7 +315,12 @@ const ui = C.createRound();   // separate token: toast must survive round.next()
     setProgress(0, ms);
   }
 
-  function setTitle(key) { g.titleKey = key; $('title').textContent = C.T(key); }
+  function renderStatus() {
+    const ph = g.phase === 'paused' ? (g.pausedFrom === 'show' ? 'ready' : g.pausedFrom) : g.phase;
+    $('status').textContent = ph === 'show' ? g.stepNo + ' / ' + g.steps.length : (ph === 'answer' || ph === 'feedback') ? C.T('flyTap') : C.T('flyReady');
+  }
+
+  function setTitle(key) { g.titleKey = key; $('title').textContent = C.T(key); renderStatus(); }
 
   function renderSegs() {
     document.querySelectorAll('[data-seg]').forEach(el => {
@@ -359,6 +378,7 @@ const ui = C.createRound();   // separate token: toast must survive round.next()
   function runArrows() {
     if (g.phase !== 'ready') return;
     g.phase = 'show';
+    g.stepNo = 0;
     setTitle('flyWatch');
     actionBtn.disabled = true;
     const showMs = FLY_SPEED_MS[cfg.diff];
@@ -367,7 +387,7 @@ const ui = C.createRound();   // separate token: toast must survive round.next()
     const centerEl = cells[CENTER];
     centerEl.innerHTML = '';
     g.steps.forEach((s, i) => {
-      round.later(i * stepMs, () => { centerEl.innerHTML = arrowHtml(s.rot); setProgress((i + 1) / n, 0); });
+      round.later(i * stepMs, () => { centerEl.innerHTML = arrowHtml(s.rot); setProgress((i + 1) / n, 0); g.stepNo = i + 1; renderStatus(); });
       round.later(i * stepMs + showMs, () => { centerEl.innerHTML = ''; });
     });
     round.later(n * stepMs + ANSWER_PAD_MS, startAnswer);
