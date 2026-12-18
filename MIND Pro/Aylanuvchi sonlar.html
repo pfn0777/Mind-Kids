@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Aylanuvchi sonlar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: o'yin qurilmasi — qorong'i, fokuslangan, diqqat mashqi
+   IDEA: videodagi qora taxta — sonlar halqalarda aylanadi
+   PICTURE: taxtaning o'zi, ekran markazida, katta
+   COLOUR and TYPE: tun ko'ki #0b1220, oq sonlar, topilgani qizil #ff3b3b; Fredoka
+   LAYOUT: tepada taymer, o'rtada taxta, pastda sozlamalar */
+:root{color-scheme:dark;--bg:#05080f;--panel:#0b1220;--line:#25324a;--ink:#f4f6fb;--mute:#8b97ad;--red:#ff3b3b;--ok:#ffd34d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1a2236 0%,var(--bg) 60%);color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:max(12px,env(safe-area-inset-top)) 12px 16px}
+.top{width:min(100%,560px);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.chip.low{color:var(--red);border-color:var(--red)}
+.chip{background:#0d1526;border:2px solid #3a4763;border-radius:14px;padding:6px 18px;font:700 clamp(24px,7vw,34px)/1 'JetBrains Mono',monospace;color:#fff3c4;letter-spacing:1px;box-shadow:inset 0 0 18px #000a}
+.stat{font-size:14px;color:var(--mute);min-width:84px}
+.stat b{display:block;font-size:24px;color:var(--ink);font-weight:600}
+.stat.r{text-align:right}
+.stat.next b{color:var(--ok)}
+.board{position:relative;width:min(100%,560px,calc(100vh - 230px));min-width:280px;aspect-ratio:1;background:radial-gradient(circle at 50% 50%,#121b2e 0%,#0a1020 55%,#070b16 100%);border:2px solid var(--line);border-radius:22px;overflow:hidden;touch-action:manipulation;box-shadow:0 20px 60px #000c,inset 0 0 40px #0008}
+.board::before{content:"";position:absolute;inset:8%;border-radius:50%;border:1px solid #ffffff08;box-shadow:0 0 0 12vmin #ffffff03 inset}
+.n{position:absolute;left:0;top:0;border:0;background:none;color:#fff;font-family:Fredoka,sans-serif;font-weight:600;line-height:1;padding:.25em .2em;cursor:pointer;user-select:none;will-change:transform;text-shadow:0 2px 6px #000}
+.n.done{color:var(--red);text-shadow:0 0 12px #ff3b3b88;cursor:default}
+.n.bad{animation:bad .35s}
+@keyframes bad{0%,100%{color:#fff}30%,70%{color:#ff9a3b;filter:brightness(1.6)}}
+.n.hint{color:var(--ok)}
+.ctrl{width:min(100%,560px);display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center;justify-content:center}
+.seg{display:flex;background:#0d1526;border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;color:var(--mute);font:600 15px Fredoka,sans-serif;padding:0 12px;min-height:38px;border-radius:9px;cursor:pointer}
+.seg button.on{background:#24324e;color:#fff}
+.lbl{font-size:13px;color:var(--mute);margin-right:2px}
+.go{border:0;background:var(--red);color:#fff;font:700 16px Fredoka,sans-serif;min-height:44px;padding:0 22px;border-radius:12px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#05080fd9;backdrop-filter:blur(3px);text-align:center;padding:20px;z-index:5}
+.ov[hidden]{display:none}
+.ov h1{margin:0;font-size:clamp(26px,7vw,40px);line-height:1.05}
+.ov p{margin:0;color:var(--mute);max-width:34ch}
+.ov .big{font:700 clamp(40px,12vw,64px)/1 'JetBrains Mono',monospace;color:#fff3c4}
+@media(prefers-reduced-motion:reduce){.n.bad{animation:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="stat next">Keyingi<b id="nx">1</b></div>
+  <div class="chip" id="tm">00:00</div>
+  <div class="stat r">Xato<b id="er">0</b></div>
+</div>
+
+<div class="board" id="board">
+  <div class="ov" id="ov">
+    <h1 id="ovT">Sonlarni toping</h1>
+    <p id="ovP">1 dan boshlab sonlarni tartib bilan bosing. 1 daqiqa ichida hammasini topishga ulguring!</p>
+    <div class="big" id="ovBig" hidden></div>
+    <p id="ovBest"></p>
+    <button class="go" id="start">Boshlash</button>
+  </div>
+</div>
+
+<div class="ctrl">
+  <span class="lbl">Sonlar</span>
+  <div class="seg" id="cnt"><button data-v="25">25</button><button data-v="40" class="on">40</button><button data-v="50">50</button></div>
+  <span class="lbl">Tezlik</span>
+  <div class="seg" id="spd"><button data-v="0">0</button><button data-v="1" class="on">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+  <button class="go" id="re">Qayta</button>
+</div>
+
+<script>
+{
+const board=document.getElementById('board'),ov=document.getElementById('ov'),
+  tm=document.getElementById('tm'),nx=document.getElementById('nx'),er=document.getElementById('er');
+const LIMIT=60000;let N=40,SPD=1,items=[],next=1,errs=0,t0=0,running=false,fs=.07,last=0,clock=0;
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const bestKey=()=>'aylsonlar2_'+N+'_'+SPD;
+const getBest=()=>{try{return +localStorage.getItem(bestKey())||0}catch(e){return 0}};
+const setBest=v=>{try{localStorage.setItem(bestKey(),v)}catch(e){}};
+
+// Halqalar: sonlar teng oraliqda, har halqa o'z tezligida aylanadi
+function build(){
+  board.querySelectorAll('.n').forEach(e=>e.remove());
+  const R=.43,k=Math.max(2,Math.round((Math.sqrt(1+4*N/Math.PI)-1)/2));
+  const radii=[...Array(k)].map((_,i)=>R*(i+1)/k),sum=radii.reduce((a,b)=>a+b,0);
+  const raw=radii.map(r=>N*r/sum),cnt=raw.map(Math.floor);
+  let left=N-cnt.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-cnt[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>cnt[i]++);
+  const slots=[];
+  radii.forEach((r,ring)=>{
+    const off=Math.random()*6.28,w=(ring%2?1:-1)*(.12+.04*ring);
+    for(let j=0;j<cnt[ring];j++)slots.push({r,a:off+j*2*Math.PI/cnt[ring],w});
+  });
+  const arc=2*Math.PI*sum/N;
+  fs=Math.min(arc,R/k)*.5;
+  const nums=shuffle([...Array(N)].map((_,i)=>i+1));
+  items=slots.map((o,i)=>{
+    const b=document.createElement('button');
+    b.className='n';b.textContent=nums[i];b.dataset.n=nums[i];b.setAttribute('aria-label','son '+nums[i]);
+    board.appendChild(b);
+    return Object.assign({el:b,n:nums[i]},o);
+  });
+  sizeFont();place(0);
+}
+function sizeFont(){const S=board.clientWidth;items.forEach(o=>o.el.style.fontSize=(fs*S)+'px')}
+function place(t){
+  const S=board.clientWidth;
+  for(const o of items){
+    const a=o.a+o.w*SPD*t,x=(.5+o.r*Math.cos(a))*S,y=(.5+o.r*Math.sin(a))*S;
+    o.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;
+  }
+}
+function loop(ts){
+  const dt=last?Math.min(.05,(ts-last)/1000):0;last=ts;
+  clock+=dt;place(clock);
+  if(running){const l=LIMIT-(performance.now()-t0);if(l<=0){tm.textContent='00:00';finish()}else{tm.textContent=fmt(l+999);tm.classList.toggle('low',l<10000)}}
+  requestAnimationFrame(loop);
+}
+function reset(){
+  running=false;next=1;errs=0;nx.textContent=1;er.textContent=0;tm.textContent=fmt(LIMIT);tm.classList.remove('low');
+  build();
+  document.getElementById('ovT').textContent='Sonlarni toping';
+  document.getElementById('ovP').hidden=false;
+  document.getElementById('ovBig').hidden=true;
+  const b=getBest();document.getElementById('ovBest').textContent=b?'Eng yaxshi natija: '+bestTxt(b):'';
+  document.getElementById('start').textContent='Boshlash';
+  ov.hidden=false;
+}
+function start(){
+  if(!ov.hidden&&next>N){reset();return}
+  ov.hidden=true;running=true;t0=performance.now();
+}
+function finish(){
+  running=false;const found=next-1,all=found===N,leftMs=Math.max(0,LIMIT-(performance.now()-t0));
+  const score=found*100000+(all?Math.round(leftMs):0),b=getBest(),rec=score>b;if(rec)setBest(score);
+  document.getElementById('ovT').textContent=all?(rec?'Yangi rekord!':'Barakalla!'):'Vaqt tugadi!';
+  document.getElementById('ovP').hidden=true;
+  const big=document.getElementById('ovBig');big.hidden=false;
+  big.textContent=all?fmt(leftMs+999)+' qoldi':found+' / '+N;
+  document.getElementById('ovBest').textContent='Xatolar: '+errs+(rec?'':' · Rekord: '+bestTxt(b));
+  document.getElementById('start').textContent='Yana o\'ynash';
+  ov.hidden=false;
+}
+const bestTxt=b=>{const f=Math.floor(b/100000),l=b%100000;return f>=N?'hammasi, '+fmt(l+999)+' qoldi':f+' / '+N};
+board.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.n');if(!b||!running||b.classList.contains('done'))return;
+  const n=+b.dataset.n;
+  if(n===next){
+    b.classList.add('done');next++;
+    if(next>N){nx.textContent='✓';finish()}else nx.textContent=next;
+  }else{
+    errs++;er.textContent=errs;
+    b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad');
+  }
+});
+function seg(id,cb){
+  const s=document.getElementById(id);
+  s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(+b.dataset.v)});
+}
+seg('cnt',v=>{N=v;reset()});
+seg('spd',v=>{SPD=v;if(!running){const b=getBest();document.getElementById('ovBest').textContent=b?'Eng yaxshi natija: '+bestTxt(b):''}});
+document.getElementById('start').addEventListener('click',start);
+document.getElementById('re').addEventListener('click',reset);
+const ro=new ResizeObserver(()=>{sizeFont();place(clock)});ro.observe(board);
+reset();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
