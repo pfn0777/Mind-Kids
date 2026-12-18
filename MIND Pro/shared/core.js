@@ -16,12 +16,13 @@
   var LEVEL_MAX = 10;
   var LEVEL_UP_EVERY = 3;
   var PERCENT = 100;
+  var LANG_CODE_LEN = 2;
 
   var I18N = {
     uz: {
       start: 'Boshlash', play: "O'ynash", playAgain: "Qayta o'ynash", menu: 'Menyu', home: 'Bosh sahifa',
       nextGame: "Keyingi o'yin", back: 'Orqaga', close: 'Yopish', finish: 'Tugatish', help: 'Yordam',
-      result: 'Natija', score: 'Ball', yourScore: 'Ballingiz:', best: 'Rekord', newRecord: '🏆 Yangi rekord!',
+      result: 'Natija', score: 'Ball', yourScore: 'Ballingiz:', best: 'Rekord', newRecord: 'Yangi rekord!',
       level: 'Daraja', levelN: 'Daraja {n}', lives: 'Jonlar', livesLeft: 'Jonlar: {n}',
       correct: "To'g'ri", wrong: "Noto'g'ri", correctAnswers: "To'g'ri javoblar:", accuracy: 'Aniqlik',
       streak: 'Ketma-ketlik', streakDays: '{n} kun', timeUp: 'Vaqt tugadi!', finished: 'Tugatildi',
@@ -31,7 +32,7 @@
     ru: {
       start: 'Начать', play: 'Играть', playAgain: 'Играть снова', menu: 'Меню', home: 'Главная',
       nextGame: 'Следующая игра', back: 'Назад', close: 'Закрыть', finish: 'Завершить', help: 'Помощь',
-      result: 'Результат', score: 'Счёт', yourScore: 'Ваш счёт:', best: 'Рекорд', newRecord: '🏆 Новый рекорд!',
+      result: 'Результат', score: 'Счёт', yourScore: 'Ваш счёт:', best: 'Рекорд', newRecord: 'Новый рекорд!',
       level: 'Уровень', levelN: 'Уровень {n}', lives: 'Жизни', livesLeft: 'Жизни: {n}',
       correct: 'Верно', wrong: 'Неверно', correctAnswers: 'Правильных ответов:', accuracy: 'Точность',
       streak: 'Серия', streakDays: '{n} дн.', timeUp: 'Время вышло!', finished: 'Завершено',
@@ -41,7 +42,7 @@
     en: {
       start: 'Start', play: 'Play', playAgain: 'Play again', menu: 'Menu', home: 'Home',
       nextGame: 'Next game', back: 'Back', close: 'Close', finish: 'Finish', help: 'Help',
-      result: 'Result', score: 'Score', yourScore: 'Your score:', best: 'Best', newRecord: '🏆 New record!',
+      result: 'Result', score: 'Score', yourScore: 'Your score:', best: 'Best', newRecord: 'New record!',
       level: 'Level', levelN: 'Level {n}', lives: 'Lives', livesLeft: 'Lives: {n}',
       correct: 'Correct', wrong: 'Wrong', correctAnswers: 'Correct answers:', accuracy: 'Accuracy',
       streak: 'Streak', streakDays: '{n} days', timeUp: "Time's up!", finished: 'Finished',
@@ -138,7 +139,7 @@
         var app = tg && tg.app;
         if (typeof app === 'function') app = app();
         var code = app && app.initDataUnsafe && app.initDataUnsafe.user && app.initDataUnsafe.user.language_code;
-        return code ? String(code).slice(0, 2).toLowerCase() : null;
+        return code ? String(code).slice(0, LANG_CODE_LEN).toLowerCase() : null;
       } catch (e) {
         warnOnce('tg language failed', e);
         return null;
