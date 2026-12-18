@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), { isDeepStrictEqual } = requir
 const html = fs.readFileSync(path.join(__dirname, '..', 'MIND Pro', 'mind-pro-orbita.html'), 'utf8').replace(/\r\n/g, '\n'), m = html.match(/<\/section>\s*<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('FAIL: inline <script> not found in MIND Pro/mind-pro-orbita.html'); process.exit(1); }
 const js = m[1], slice = js.slice(js.indexOf("'use strict';"), js.indexOf('/* ================= holat')), board = fs.readFileSync(path.join(__dirname, 'sfx-board.html'), 'utf8');
-const UI_IDS = ['click', 'pause', 'resume'], CLICK_TAPS = ['startBtn', 'goFly', 'nextSec', 'homeBtn', 'againBtn', 'quitBtn', 'yesQuit', 'noQuit'], SILENT_TAPS = ['pauseBtn', 'resumeBtn', 'exitBtn', 'bS'];
+const UI_IDS = ['click', 'pause', 'resume'], CLICK_TAPS = ['startBtn', 'goFly', 'nextSec', 'homeBtn', 'againBtn', 'menuBtn', 'quitBtn', 'yesQuit', 'noQuit'], SILENT_TAPS = ['pauseBtn', 'resumeBtn', 'bS'];
 const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'], EXPECTED_WARN = /^snd (load|save)|^snd: unknown id/, NOISE_TYPES = ['lowpass', 'bandpass', 'highpass'];
 const WIRED_IDS = 'codeTick,key,lock,orbNeg,orbPos,pause,resume', PLAY_CALLS = 11, FB_MAX = .9, VOL_MAX = .22, AST_VOL_MAX = .35;
 const S1_FIXED = { codeTick: { n: [{ f: 440, d: .05, vol: .06 }] }, key: { n: [{ f: 620, d: .04, vol: .08 }] }, click: { ui: 1, n: [{ f: 560, d: .06, vol: .1 }] }, cd: { n: [{ f: 440, d: .08, vol: .12 }] } };
