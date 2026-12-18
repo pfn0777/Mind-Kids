@@ -11,8 +11,8 @@ const RUNS = 5000, LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 const SHARE = [0.3, 0.8], MEM = [3, 8], LVL = [1, 10], MAX_ANS = 99999, MIN_TYPE_N = 200, ADAPT_STREAK = 30;
 const rnd = n => Math.floor(Math.random() * n), within = (v, [lo, hi]) => v >= lo && v <= hi;
 
-const m = read('mind-pro-orbita.html').match(/<\/section>\s*<script>([\s\S]*)<\/script>/);
-if (!m) { console.error('FAIL: inline <script> not found in mind-pro-orbita.html'); process.exit(1); }
+const m = read('MIND Pro/mind-pro-orbita.html').match(/<\/section>\s*<script>([\s\S]*)<\/script>/);
+if (!m) { console.error('FAIL: inline <script> not found in MIND Pro/mind-pro-orbita.html'); process.exit(1); }
 const js = m[1];
 try { new vm.Script(js); } catch (e) { fails.push('script syntax: ' + e.message); }
 ok(!/Lm>=5/.test(js), 'hard-coded Lm>=5 left (use CFG.hideSumLvl)');
