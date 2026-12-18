@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIND Pro kit</title>
+<link rel="stylesheet" href="mindpro.css">
+<style>
+  /* kit-only layout; all colours come from mindpro.css tokens */
+  .kit-bar { --kit-bar: 56px; height: var(--kit-bar); display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 0 var(--s4); background: var(--surface-2); }
+  .kit-demo .mp-screen { height: calc(100vh - 56px); height: calc(var(--tg-viewport-stable-height, 100dvh) - 56px); }
+  .kit-wrap { max-width: 720px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s6); display: grid; gap: var(--s5); }
+  .kit-h { margin: 0; font: var(--t-title); }
+  .kit-sec { display: grid; gap: var(--s3); }
+  .kit-row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-end; }
+  .kit-item { display: grid; gap: var(--s2); justify-items: center; }
+  .kit-item .mp-btn { min-width: 160px; width: auto; }
+  .kit-stage { padding: var(--s4); background: var(--scrim); border-radius: var(--r-lg); display: grid; }
+  .kit-stages { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .kit-swatches { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .kit-swatch { display: grid; gap: var(--s1); font: var(--t-small); }
+  .kit-swatch i { display: block; height: 40px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
+  .kit-typo { display: grid; gap: var(--s2); }
+  .kit-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+
+<svg class="kit-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 48 48"><path d="M8 24h30M26 12l12 12-12 12"/></symbol>
+  <symbol id="i-fly" viewBox="0 0 48 48"><circle cx="24" cy="12" r="6"/><ellipse cx="24" cy="32" rx="5.5" ry="10"/><ellipse cx="13" cy="24" rx="5" ry="9" transform="rotate(50 13 24)"/><ellipse cx="35" cy="24" rx="5" ry="9" transform="rotate(-50 35 24)"/></symbol>
+</svg>
+
+<div class="mp-rotate" role="alert">
+  <svg class="mp-svg" aria-hidden="true"><use href="#i-rotate"/></svg>
+  <span data-i18n="kitRotate"></span>
+</div>
+
+<div class="kit-bar">
+  <button class="mp-icon-btn" id="themeBtn" type="button" data-i18n-aria="kitTheme"><svg class="mp-svg" aria-hidden="true"><use href="#i-contrast"/></svg></button>
+  <div class="mp-seg" role="group" data-lang-seg data-i18n-aria="language">
+    <button type="button" data-lang="uz" aria-pressed="false">UZ</button>
+    <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+    <button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+</div>
+
+<!-- 1. game screen -->
+<div class="kit-demo">
+  <div class="mp-screen">
+    <div class="mp-topbar">
+      <button class="mp-icon-btn" type="button" data-i18n-aria="home"><svg class="mp-svg" aria-hidden="true"><use href="#i-home"/></svg></button>
+      <div class="mp-topbar__title" data-i18n="kitGameName"></div>
+      <button class="mp-icon-btn" type="button" data-open="ov" data-i18n-aria="pause"><svg class="mp-svg" aria-hidden="true"><use href="#i-pause"/></svg></button>
+    </div>
+    <div class="mp-hud">
+      <div class="mp-score" data-i18n-aria="score" role="img">128</div>
+      <div class="mp-lives" id="lives" role="img">
+        <svg class="mp-heart" aria-hidden="true"><use href="#i-heart"/></svg>
+        <svg class="mp-heart" aria-hidden="true"><use href="#i-heart"/></svg>
+        <svg class="mp-heart" data-state="lost" aria-hidden="true"><use href="#i-heart"/></svg>
+      </div>
+      <div class="mp-level" id="level" role="img">
+        <i class="mp-pip" data-state="done"></i><i class="mp-pip" data-state="done"></i><i class="mp-pip" data-state="done"></i><i class="mp-pip" data-state="done"></i><i class="mp-pip"></i><i class="mp-pip"></i><i class="mp-pip"></i><i class="mp-pip"></i><i class="mp-pip"></i><i class="mp-pip"></i>
+      </div>
+    </div>
+    <div class="mp-progress" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><div class="mp-progress__bar" style="--p:.6"></div></div>
+    <div class="mp-zone">
+      <div class="mp-card"><svg class="mp-stimulus" aria-hidden="true"><use href="#i-arrow"/></svg></div>
+      <div class="mp-board-wrap"><div class="mp-board" id="board"></div></div>
+    </div>
+    <button class="mp-btn" type="button" data-i18n="kitCheck"></button>
+  </div>
+</div>
+
+<main class="kit-wrap">
+  <!-- 2. cell states -->
+  <section class="kit-sec">
+    <h2 class="kit-h" data-i18n="kitCells"></h2>
+    <div class="kit-row">
+      <div class="kit-item"><button class="mp-cell mp-cell--solo" type="button" data-state="default"></button><span class="mp-t-small">default</span></div>
+      <div class="kit-item"><button class="mp-cell mp-cell--solo" type="button" data-state="active"><svg class="mp-svg mp-fly" aria-hidden="true"><use href="#i-fly"/></svg></button><span class="mp-t-small">active</span></div>
+      <div class="kit-item"><button class="mp-cell mp-cell--solo" type="button" data-state="selected"></button><span class="mp-t-small">selected</span></div>
+      <div class="kit-item"><button class="mp-cell mp-cell--solo" type="button" data-state="correct"><svg class="mp-svg mp-mark mp-mark--ok" aria-hidden="true"><use href="#i-check"/></svg></button><span class="mp-t-small">correct</span></div>
+      <div class="kit-item"><button class="mp-cell mp-cell--solo" type="button" data-state="wrong"><svg class="mp-svg mp-mark mp-mark--bad" aria-hidden="true"><use href="#i-cross"/></svg></button><span class="mp-t-small">wrong</span></div>
+      <div class="kit-item"><button class="mp-cell mp-cell--solo" type="button" data-state="disabled" tabindex="-1"></button><span class="mp-t-small">disabled</span></div>
+      <div class="kit-item"><button class="mp-cell mp-cell--solo" type="button" data-state="hint"></button><span class="mp-t-small">hint</span></div>
+    </div>
+  </section>
+
+  <!-- 3. buttons -->
+  <section class="kit-sec">
+    <h2 class="kit-h" data-i18n="kitButtons"></h2>
+    <div class="kit-row">
+      <button class="mp-btn" type="button" data-i18n="start"></button>
+      <button class="mp-btn mp-btn--ghost" type="button" data-i18n="menu"></button>
+      <button class="mp-btn" type="button" disabled data-i18n="kitDisabled"></button>
+      <button class="mp-icon-btn" type="button" data-i18n-aria="home"><svg class="mp-svg" aria-hidden="true"><use href="#i-home"/></svg></button>
+    </div>
+  </section>
+
+  <!-- 4. choices -->
+  <section class="kit-sec">
+    <h2 class="kit-h" data-i18n="kitChoices"></h2>
+    <div class="mp-choices">
+      <button class="mp-choice" type="button" data-state="default"><span>12</span></button>
+      <button class="mp-choice" type="button" data-state="correct"><span>15</span><svg class="mp-svg mp-mark mp-mark--ok" aria-hidden="true"><use href="#i-check"/></svg></button>
+      <button class="mp-choice" type="button" data-state="wrong"><span>18</span><svg class="mp-svg mp-mark mp-mark--bad" aria-hidden="true"><use href="#i-cross"/></svg></button>
+      <button class="mp-choice" type="button" data-state="disabled" tabindex="-1"><span>21</span></button>
+    </div>
+  </section>
+
+  <!-- 5. seg + toast -->
+  <section class="kit-sec">
+    <h2 class="kit-h" data-i18n="kitSeg"></h2>
+    <div class="kit-row"><div class="mp-seg" role="group" data-lang-seg data-i18n-aria="language">
+      <button type="button" data-lang="uz" data-i18n="langUz" aria-pressed="false"></button>
+      <button type="button" data-lang="ru" data-i18n="langRu" aria-pressed="false"></button>
+      <button type="button" data-lang="en" data-i18n="langEn" aria-pressed="false"></button>
+    </div></div>
+    <h2 class="kit-h" data-i18n="kitToast"></h2>
+    <div class="kit-row">
+      <span class="mp-toast" id="toastDemo"></span>
+      <button class="mp-btn mp-btn--ghost" type="button" id="toastBtn" style="width:auto" data-i18n="kitShowToast"></button>
+    </div>
+  </section>
+
+  <!-- 6. overlays -->
+  <section class="kit-sec">
+    <h2 class="kit-h" data-i18n="kitOverlays"></h2>
+    <div class="kit-row"><button class="mp-btn mp-btn--ghost" type="button" style="width:auto" data-open="ov" data-i18n="kitOpenOverlay"></button></div>
+    <div class="kit-stages">
+      <div class="kit-stage"><div class="mp-sheet mp-sheet--static">
+        <h3 class="mp-sheet__title" data-i18n="kitGameName"></h3>
+        <p class="mp-sheet__text" data-i18n="kitRule"></p>
+        <div class="mp-sheet__block">
+          <div class="mp-sheet__row"><span data-i18n="language"></span><div class="mp-seg" role="group" data-lang-seg><button type="button" data-lang="uz" aria-pressed="false">UZ</button><button type="button" data-lang="ru" aria-pressed="false">RU</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div></div>
+          <div class="mp-sheet__row"><span data-i18n="best"></span><b>240</b></div>
+        </div>
+        <div class="mp-actions"><button class="mp-btn" type="button" data-i18n="start"></button></div>
+      </div></div>
+      <div class="kit-stage"><div class="mp-sheet mp-sheet--static">
+        <h3 class="mp-sheet__title" data-i18n="pause"></h3>
+        <div class="mp-actions">
+          <button class="mp-btn" type="button" data-i18n="resume"></button>
+          <button class="mp-btn mp-btn--ghost" type="button" data-i18n="kitRestart"></button>
+          <button class="mp-btn mp-btn--ghost" type="button" data-i18n="menu"></button>
+        </div>
+      </div></div>
+      <div class="kit-stage"><div class="mp-sheet mp-sheet--static">
+        <h3 class="mp-sheet__title" data-i18n="result"></h3>
+        <div class="mp-sheet__score">128</div>
+        <span class="mp-chip" data-i18n="kitNewRecord"></span>
+        <div class="mp-sheet__block">
+          <div class="mp-sheet__row"><span data-i18n="level"></span><b>4</b></div>
+          <div class="mp-sheet__row"><span data-i18n="accuracy"></span><b>8/10</b></div>
+          <div class="mp-sheet__row"><span data-i18n="streak"></span><b>5</b></div>
+        </div>
+        <div class="mp-actions"><button class="mp-btn" type="button" data-i18n="playAgain"></button><button class="mp-btn mp-btn--ghost" type="button" data-i18n="menu"></button></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- 7. typography -->
+  <section class="kit-sec">
+    <h2 class="kit-h" data-i18n="kitTypo"></h2>
+    <div class="kit-typo">
+      <div class="mp-t-display">128 &middot; --t-display</div>
+      <div class="mp-t-title">Aa 123 &middot; --t-title</div>
+      <div class="mp-t-body">Aa 123 &middot; --t-body</div>
+      <div class="mp-t-label">Aa 123 &middot; --t-label</div>
+      <div class="mp-t-small">Aa 123 &middot; --t-small</div>
+    </div>
+  </section>
+
+  <!-- 8. palette -->
+  <section class="kit-sec">
+    <h2 class="kit-h" data-i18n="kitPalette"></h2>
+    <div class="kit-swatches" id="swatches"></div>
+  </section>
+</main>
+
+<!-- real overlay (pause) -->
+<div class="mp-overlay" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="mp-sheet">
+    <h3 class="mp-sheet__title" id="ovTitle" data-i18n="pause"></h3>
+    <div class="mp-actions">
+      <button class="mp-btn" type="button" data-close="ov" data-i18n="resume"></button>
+      <button class="mp-btn mp-btn--ghost" type="button" data-close="ov" data-i18n="menu"></button>
+    </div>
+  </div>
+</div>
+<div class="mp-toast mp-toast--float" id="toast" role="status"></div>
+
+<script src="telegram.js"></script>
+<script src="theme.js"></script>
+<script src="core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.MPCore;
+  if (!C) { console.error('[kit] MPCore missing'); return; }
+  var TOKENS = ['bg', 'surface', 'surface-2', 'track', 'line', 'ink', 'muted', 'progress', 'accent', 'accent-strong', 'on-accent', 'accent-text', 'accent-soft', 'ok', 'ok-soft', 'bad', 'bad-soft', 'scrim', 'focus'];
+  var GRID = 5, CENTER = 12, TOAST_MS = 1200, DEMO_LEVEL = 4, DEMO_LIVES = 2, DEMO_LEVEL_MAX = 10;
+
+  C.extend({
+    uz: { kitGameName: 'Pashsha', kitRule: "Strelka yo'nalishida pashshani kuzating.", kitCheck: 'Tekshirish', kitCells: 'Katak holatlari', kitButtons: 'Tugmalar', kitChoices: 'Javob variantlari', kitSeg: 'Segment', kitToast: 'Xabar', kitShowToast: "Xabarni ko'rsatish", kitOverlays: 'Overlay kartalari', kitOpenOverlay: 'Pauza overlay ochish', kitTypo: 'Tipografiya', kitPalette: 'Rang tokenlari', kitDisabled: "O'chirilgan", kitRestart: 'Qayta boshlash', kitNewRecord: 'Yangi rekord', kitTheme: 'Mavzu', kitRotate: 'Telefonni tik tuting' },
+    ru: { kitGameName: 'Муха', kitRule: 'Следите за мухой по направлению стрелки.', kitCheck: 'Проверить', kitCells: 'Состояния клеток', kitButtons: 'Кнопки', kitChoices: 'Варианты ответа', kitSeg: 'Сегмент', kitToast: 'Уведомление', kitShowToast: 'Показать уведомление', kitOverlays: 'Карточки оверлея', kitOpenOverlay: 'Открыть оверлей паузы', kitTypo: 'Типографика', kitPalette: 'Цветовые токены', kitDisabled: 'Отключено', kitRestart: 'Начать заново', kitNewRecord: 'Новый рекорд', kitTheme: 'Тема', kitRotate: 'Держите телефон вертикально' },
+    en: { kitGameName: 'Fly', kitRule: 'Follow the fly in the direction of the arrow.', kitCheck: 'Check', kitCells: 'Cell states', kitButtons: 'Buttons', kitChoices: 'Answer choices', kitSeg: 'Segment', kitToast: 'Toast', kitShowToast: 'Show toast', kitOverlays: 'Overlay cards', kitOpenOverlay: 'Open pause overlay', kitTypo: 'Typography', kitPalette: 'Colour tokens', kitDisabled: 'Disabled', kitRestart: 'Restart', kitNewRecord: 'New record', kitTheme: 'Theme', kitRotate: 'Hold the phone upright' }
+  });
+
+  function $(id) { return document.getElementById(id); }
+
+  function buildBoard() {
+    var b = $('board'), html = '', i;
+    for (i = 0; i < GRID * GRID; i++) {
+      html += '<button class="mp-cell" type="button" data-state="' + (i === CENTER ? 'active' : 'default') + '">' +
+        (i === CENTER ? '<svg class="mp-svg mp-fly" aria-hidden="true"><use href="#i-fly"/></svg>' : '') + '</button>';
+    }
+    b.innerHTML = html;
+    b.addEventListener('click', function (e) {
+      var c = e.target.closest ? e.target.closest('.mp-cell') : null;
+      if (!c || c.getAttribute('data-state') === 'active') return;
+      c.setAttribute('data-state', c.getAttribute('data-state') === 'selected' ? 'default' : 'selected');
+    });
+  }
+
+  function buildSwatches() {
+    $('swatches').innerHTML = TOKENS.map(function (t) {
+      return '<div class="kit-swatch"><i style="background:var(--' + t + ')"></i><span>--' + t + '</span></div>';
+    }).join('');
+  }
+
+  function refresh() {
+    C.applyI18n(document);
+    document.documentElement.setAttribute('lang', C.getLang());
+    $('level').setAttribute('aria-label', C.T('levelN', { n: DEMO_LEVEL }) + '/' + DEMO_LEVEL_MAX);
+    $('lives').setAttribute('aria-label', C.T('livesLeft', { n: DEMO_LIVES }));
+    $('toastDemo').textContent = C.T('levelN', { n: DEMO_LEVEL + 1 });
+    document.querySelectorAll('[data-lang-seg] button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-lang') === C.getLang() ? 'true' : 'false');
+    });
+  }
+
+  var toastTimer = null;
+  function showToast() {
+    var t = $('toast');
+    t.textContent = C.T('levelN', { n: DEMO_LEVEL + 1 });
+    t.classList.add('is-open');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('is-open'); }, TOAST_MS);
+  }
+
+  function setOverlay(id, open) {
+    var o = $(id);
+    if (!o) return;
+    o.classList.toggle('is-open', open);
+    if (open) { var b = o.querySelector('button'); if (b) b.focus(); }
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('button') : null;
+    if (!t) return;
+    if (t.getAttribute('data-lang')) C.setLang(t.getAttribute('data-lang'));
+    if (t.getAttribute('data-open')) setOverlay(t.getAttribute('data-open'), true);
+    if (t.getAttribute('data-close')) setOverlay(t.getAttribute('data-close'), false);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOverlay('ov', false); });
+  $('themeBtn').addEventListener('click', function () { if (window.Theme) window.Theme.toggle(); });
+  $('toastBtn').addEventListener('click', showToast);
+
+  C.onLangChange(refresh);
+  buildBoard();
+  buildSwatches();
+  if (window.TG) window.TG.init();
+  refresh();
+})();
+</script>
+</body>
+</html>
