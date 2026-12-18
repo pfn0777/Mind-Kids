@@ -1,650 +1,463 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Math Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIND Pro - Flash Sum</title>
+<link rel="stylesheet" href="shared/mindpro.css">
+<style>
+  /* math_game only: layout glue. Tokens only, no raw colours. */
+  .mm-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  /* topbar, HUD, progress, zone (number card, status line, 2x2 choices) */
+  .mm-screen { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .mm-zone { grid-template-rows: minmax(0, 1fr) auto auto; }
+  .mm-card { min-height: 0; padding: var(--s3); }
+  .mm-num {
+    display: block; min-height: 1.1em; font: var(--t-display); font-size: clamp(4rem, 30vw, 8rem); color: var(--ink);
+    font-variant-numeric: tabular-nums; text-align: center;
+  }
+  .mm-num.is-in { animation: mm-in var(--d-fast) var(--ease); }
+  .mm-status { min-height: 1.4em; margin: 0; font: var(--t-small); color: var(--muted); text-align: center; }
+  .mm-choices.is-off { visibility: hidden; }
+  .mm-best { justify-self: end; }
+  .mm-opt { display: grid; gap: var(--s2); }
+  .mm-opt > span { font: var(--t-small); color: var(--muted); }
+  .mm-opt .mp-seg { display: flex; }
+  .mm-opt .mp-seg button { flex: 1; padding: 0 var(--s2); }
+  .mm-diff { display: grid; place-items: center; gap: 0; line-height: 1.2; }
+  .mm-diff small { font: var(--t-small); color: var(--muted); }
+  .mp-sheet__row .mp-seg button { padding: 0 var(--s3); }
+  @keyframes mm-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body class="mp-no-scroll">
+
+<svg class="mm-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+</svg>
+
+<div class="mp-rotate" role="alert">
+  <svg class="mp-svg" aria-hidden="true"><use href="#i-rotate"/></svg>
+  <span data-i18n="mathRotate"></span>
+</div>
+
+<div class="mp-screen mm-screen">
+  <div class="mp-topbar">
+    <button class="mp-icon-btn" id="themeBtn" type="button" data-i18n-aria="mathTheme"><svg class="mp-svg" aria-hidden="true"><use href="#i-contrast"/></svg></button>
+    <div class="mp-topbar__title" id="title" data-i18n="mathName"></div>
+    <button class="mp-icon-btn" id="pauseBtn" type="button" data-i18n-aria="pause"><svg class="mp-svg" aria-hidden="true"><use href="#i-pause"/></svg></button>
+  </div>
+  <div class="mp-hud">
+    <div class="mp-score"><span data-i18n="score"></span> <b id="score">0</b></div>
+    <div class="mp-lives" id="lives" role="img"></div>
+    <div class="mp-score mm-best"><span data-i18n="best"></span> <b id="best">0</b></div>
+  </div>
+  <div class="mp-progress" role="presentation"><div class="mp-progress__bar" id="bar" style="--p:0"></div></div>
+  <div class="mp-zone mm-zone">
+    <div class="mp-card mm-card"><span class="mm-num" id="num"></span></div>
+    <p class="mm-status" id="status" aria-live="polite"></p>
+    <div class="mp-choices mm-choices is-off" id="choices"></div>
+  </div>
+</div>
+
+<!-- start -->
+<div class="mp-overlay" id="ovStart" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+  <div class="mp-sheet">
+    <h3 class="mp-sheet__title" id="startTitle" data-i18n="mathName"></h3>
+    <div class="mp-sheet__block">
+      <div class="mm-opt"><span data-i18n="mathSpeed"></span><div class="mp-seg" role="group" data-seg="speed"></div></div>
+      <div class="mp-sheet__row"><span data-i18n="language"></span><div class="mp-seg" role="group" data-lang-seg></div></div>
+    </div>
+    <div class="mp-actions"><button class="mp-btn" id="startBtn" type="button" data-i18n="start"></button></div>
+  </div>
+</div>
+
+<!-- pause -->
+<div class="mp-overlay" id="ovPause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+  <div class="mp-sheet">
+    <h3 class="mp-sheet__title" id="pauseTitle" data-i18n="pause"></h3>
+    <div class="mp-sheet__block">
+      <div class="mp-sheet__row"><span data-i18n="language"></span><div class="mp-seg" role="group" data-lang-seg></div></div>
+    </div>
+    <div class="mp-actions">
+      <button class="mp-btn" id="resumeBtn" type="button" data-i18n="resume"></button>
+      <button class="mp-btn mp-btn--ghost" id="restartBtn" type="button" data-i18n="mathRestart"></button>
+    </div>
+  </div>
+</div>
+
+<!-- result -->
+<div class="mp-overlay" id="ovResult" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="mp-sheet">
+    <h3 class="mp-sheet__title" id="resultTitle" data-i18n="gameOver"></h3>
+    <div class="mp-sheet__score" id="resScore">0</div>
+    <span class="mp-chip" id="resChip" data-i18n="newRecord" hidden></span>
+    <div class="mp-sheet__block">
+      <div class="mp-sheet__row"><span data-i18n="mathMaxN"></span><b id="resMax">0</b></div>
+      <div class="mp-sheet__row"><span data-i18n="accuracy"></span><b id="resAcc">0%</b></div>
+      <div class="mp-sheet__row"><span data-i18n="best"></span><b id="resBest">0</b></div>
+      <div class="mm-opt"><span data-i18n="mathSpeed"></span><div class="mp-seg" role="group" data-seg="speed"></div></div>
+    </div>
+    <div class="mp-actions"><button class="mp-btn" id="againBtn" type="button" data-i18n="playAgain"></button></div>
+  </div>
+</div>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="shared/telegram.js"></script>
 <script src="shared/theme.js"></script>
 <script src="shared/audio.js"></script>
 <script src="shared/scoreManager.js"></script>
-<style>
-  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    font-family: 'Segoe UI', Arial, sans-serif;
-    background: #eef2f7;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  /* ── Header ── */
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 20px;
-    background: #fff;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.09);
-    flex-shrink: 0;
-    gap: 10px;
-    flex-wrap: wrap;
-    z-index: 10;
-  }
-
-  .h-logo { font-size: 20px; font-weight: 900; color: #2c3e50; white-space: nowrap; }
-
-  .h-langs { display: flex; gap: 6px; }
-  .lang-btn {
-    padding: 5px 13px;
-    border-radius: 20px;
-    border: 2px solid #ddd;
-    background: #f5f5f5;
-    color: #666;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-    font-family: inherit;
-  }
-  .lang-btn.active { background: #3498db; border-color: #3498db; color: #fff; font-weight: 800; }
-  .lang-btn:hover:not(.active) { border-color: #aaa; color: #333; }
-
-  .h-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .h-stat {
-    display: flex; align-items: baseline; gap: 5px;
-    font-size: 13px; font-weight: 600; color: #666; white-space: nowrap;
-  }
-  .h-stat span { font-size: 20px; font-weight: 900; color: #3498db; }
-
-  #finish-btn {
-    padding: 8px 16px;
-    background: #e74c3c;
-    color: #fff; border: none; border-radius: 8px;
-    font-size: 13px; font-weight: 700; cursor: pointer;
-    font-family: inherit; white-space: nowrap;
-    transition: background 0.15s;
-  }
-  #finish-btn:hover { background: #c0392b; }
-
-  /* ── Progress ── */
-  .progress-track { height: 7px; background: #dde3ea; flex-shrink: 0; }
-  #progress-bar {
-    height: 100%;
-    background: #F59E0B;
-    width: 100%;
-    transition: width linear;
-  }
-
-  /* ── Game area ── */
-  #game-area {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 22px;
-    padding: 20px 16px 28px;
-  }
-
-  .count-badge {
-    font-size: 13px; font-weight: 700;
-    color: #fff; background: #3498db;
-    padding: 4px 16px; border-radius: 20px;
-    letter-spacing: 0.5px;
-  }
-
-  #hint-text { font-size: 15px; color: #888; text-align: center; }
-
-  /* ── Card ── */
-  #card {
-    width: min(90vw, 560px);
-    height: min(44vw, 250px);
-    background: #fff;
-    border-radius: 20px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06);
-    position: relative;
-    overflow: hidden;
-    border: 2px solid #e4eaf2;
-    flex-shrink: 0;
-  }
-
-  .card-num {
-    position: absolute;
-    font-size: clamp(26px, 5vw, 38px);
-    font-weight: 900;
-    color: #2c3e50;
-    opacity: 0;
-    transform: scale(0.4);
-    transition: opacity 0.3s ease, transform 0.3s ease;
-    user-select: none;
-    line-height: 1;
-    pointer-events: none;
-  }
-  .card-num.show { opacity: 1; transform: scale(1); }
-
-  /* ── Answers ── */
-  #answers {
-    display: flex;
-    gap: 16px;
-    justify-content: center;
-    flex-wrap: wrap;
-    min-height: 80px;
-    align-items: center;
-  }
-
-  .ans-btn {
-    width: clamp(88px, 24vw, 130px);
-    padding: 18px 8px;
-    border: 3px solid #c8d8ea;
-    border-radius: 18px;
-    background: #fff;
-    font-size: clamp(22px, 5vw, 32px);
-    font-weight: 900;
-    color: #3498db;
-    cursor: pointer;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.09);
-    transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
-    font-family: inherit;
-    user-select: none;
-    -webkit-user-select: none;
-    text-align: center;
-  }
-  .ans-btn:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.14); border-color: #3498db; }
-  .ans-btn:active { transform: scale(0.94); }
-  .ans-btn.flash-ok  { animation: fOk  0.38s ease forwards; }
-  .ans-btn.flash-err { animation: fErr 0.38s ease forwards; }
-
-  @keyframes fOk {
-    0%   { background:#fff; border-color:#c8d8ea; color:#3498db; transform:scale(1); }
-    45%  { background:#27ae60; border-color:#27ae60; color:#fff; transform:scale(1.1); }
-    100% { background:#fff; border-color:#c8d8ea; color:#3498db; transform:scale(1); }
-  }
-  @keyframes fErr {
-    0%   { background:#fff; border-color:#c8d8ea; color:#3498db; transform:scale(1); }
-    45%  { background:#e74c3c; border-color:#e74c3c; color:#fff; transform:scale(1.1); }
-    100% { background:#fff; border-color:#c8d8ea; color:#3498db; transform:scale(1); }
-  }
-
-  /* ── Overlays ── */
-  .overlay {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.52);
-    display: flex; align-items: center; justify-content: center;
-    z-index: 300; padding: 20px;
-    backdrop-filter: blur(4px);
-  }
-  .overlay.hidden { display: none; }
-
-  .ov-card {
-    background: #fff;
-    border-radius: 24px;
-    padding: 44px 52px;
-    max-width: 420px; width: 100%;
-    text-align: center;
-    box-shadow: 0 16px 56px rgba(0,0,0,0.26);
-    display: flex; flex-direction: column; gap: 16px;
-    animation: slideUp 0.28s ease;
-  }
-  @keyframes slideUp {
-    from { transform: translateY(30px); opacity: 0; }
-    to   { transform: translateY(0);    opacity: 1; }
-  }
-
-  .ov-icon { font-size: 52px; line-height: 1; }
-  .ov-card h2 { font-size: 26px; font-weight: 900; color: #2c3e50; }
-
-  .ov-lang-row { display: flex; justify-content: center; gap: 8px; }
-  .ov-lang-btn {
-    padding: 6px 16px; border-radius: 20px;
-    border: 2px solid #ddd; background: #f5f5f5;
-    color: #666; font-size: 13px; font-weight: 600;
-    cursor: pointer; font-family: inherit; transition: all 0.15s;
-  }
-  .ov-lang-btn.active { background: #3498db; border-color: #3498db; color: #fff; font-weight: 800; }
-  .ov-lang-btn:hover:not(.active) { border-color: #aaa; color: #333; }
-
-  .ov-rows { display: flex; flex-direction: column; }
-  .ov-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 11px 0; border-bottom: 1px solid #f0f0f0;
-    font-size: 15px; color: #555; gap: 12px; text-align: left;
-  }
-  .ov-row:last-child { border-bottom: none; }
-  .ov-row strong { font-size: 21px; color: #2c3e50; font-weight: 900; white-space: nowrap; }
-
-  .ov-record-msg { font-size: 16px; font-weight: 800; color: #27ae60; min-height: 22px; }
-
-  .ov-play-btn {
-    padding: 16px 48px;
-    background: linear-gradient(135deg, #3498db, #2980b9);
-    color: #fff; border: none; border-radius: 50px;
-    font-size: 20px; font-weight: 800; cursor: pointer;
-    font-family: inherit;
-    box-shadow: 0 6px 20px rgba(52,152,219,0.38);
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-  .ov-play-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(52,152,219,0.45); }
-  .ov-play-btn:active { transform: scale(0.97); }
-
-  @media (max-width: 500px) {
-    .ov-card { padding: 30px 20px; }
-    header { padding: 8px 12px; }
-    #answers { gap: 10px; }
-    .ans-btn { width: clamp(76px, 28vw, 120px); padding: 14px 6px; border-radius: 14px; }
-  }
-
-  /* ── Dark mode ── */
-  [data-theme="dark"] body { background: #14141f; }
-  [data-theme="dark"] header { background: #1e1e2e; box-shadow: 0 2px 10px rgba(0,0,0,0.4); }
-  [data-theme="dark"] .h-logo { color: #eee; }
-  [data-theme="dark"] .h-stat { color: #aaa; }
-  [data-theme="dark"] .lang-btn:not(.active) { background: #2a2a3d; border-color: #3a3a52; color: #bbb; }
-  [data-theme="dark"] .progress-track { background: #2a2a3d; }
-  [data-theme="dark"] #card { background: #1e1e2e; border-color: #3a3a52; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
-  [data-theme="dark"] .card-num { color: #eee; }
-  [data-theme="dark"] #hint-text { color: #999; }
-  [data-theme="dark"] .ans-btn { background: #1e1e2e; border-color: #3a3a52; }
-  [data-theme="dark"] .ov-card { background: #1e1e2e; }
-  [data-theme="dark"] .ov-card h2 { color: #eee; }
-  [data-theme="dark"] .ov-row { color: #bbb; border-bottom-color: #2a2a3d; }
-  [data-theme="dark"] .ov-row strong { color: #eee; }
-  [data-theme="dark"] .ov-lang-btn:not(.active) { background: #2a2a3d; border-color: #3a3a52; color: #bbb; }
-  [data-theme="dark"] #start-rule { color: #bbb !important; }
-  [data-theme="dark"] #btn-home { background: #2a2a3d; }
-</style>
-</head>
-<body>
-
-<header>
-  <div class="h-logo">🧮 Math Game</div>
-  <div class="h-langs">
-    <button class="lang-btn" data-lang="uz">🇺🇿 UZ</button>
-    <button class="lang-btn" data-lang="ru">🇷🇺 RU</button>
-    <button class="lang-btn" data-lang="en">🇬🇧 EN</button>
-  </div>
-  <div class="h-right">
-    <div class="h-stat"><label id="lbl-score"></label><span id="h-score">0</span></div>
-    <div class="h-stat"><label id="lbl-best"></label><span id="h-best">0</span></div>
-    <button id="finish-btn">🏁 <span id="lbl-finish"></span></button>
-  </div>
-</header>
-
-<div class="progress-track"><div id="progress-bar"></div></div>
-
-<div id="game-area">
-  <div class="count-badge" id="count-badge"></div>
-  <div id="card"></div>
-  <p id="hint-text"></p>
-  <div id="answers"></div>
-</div>
-
-<!-- Start overlay -->
-<div class="overlay" id="start-ov">
-  <div class="ov-card">
-    <div class="ov-icon">🧮</div>
-    <h2>Math Game</h2>
-    <p id="start-rule" style="font-size:16px;color:#555;line-height:1.65"></p>
-    <button class="ov-play-btn" id="play-btn"></button>
-  </div>
-</div>
-
-<!-- End overlay -->
-<div class="overlay hidden" id="end-ov">
-  <div class="ov-card">
-    <div class="ov-icon" id="end-icon"></div>
-    <h2 id="end-reason"></h2>
-    <div class="ov-rows">
-      <div class="ov-row"><span id="lbl-correct"></span><strong id="end-correct"></strong></div>
-      <div class="ov-row"><span id="lbl-max-nums"></span><strong id="end-max-nums"></strong></div>
-      <div class="ov-row"><span id="lbl-end-best"></span><strong id="end-best-val"></strong></div>
-    </div>
-    <div class="ov-record-msg" id="end-record-msg"></div>
-    <div id="end-btns" style="display:flex;gap:12px;justify-content:center;margin-top:8px;">
-      <button id="btn-home" title="" onclick="window.location.href='index.html'"
-        style="width:56px;height:56px;border-radius:50%;border:none;background:#f0f0f0;font-size:24px;cursor:pointer;">🏠</button>
-      <button id="btn-replay" title=""
-        style="width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(135deg,#667eea,#764ba2);font-size:24px;cursor:pointer;">🔄</button>
-      <button id="btn-next" title="" onclick="window.location.href=nextGame"
-        style="width:56px;height:56px;border-radius:50%;border:none;background:#4CAF50;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20" fill="white"/><rect x="19" y="4" width="3" height="16" rx="1" fill="white"/></svg></button>
-    </div>
-  </div>
-</div>
-
+<script src="shared/core.js"></script>
 <script>
-const nextGame = 'iq_game.html';
+(() => {
+  'use strict';
+  const C = window.MPCore;
+  if (!C) { console.error('[math] MPCore missing'); return; }
+  const TAG = '[math]';
 
-/* ── Translations ─────────────────────────────────────────────────────────── */
-const TR = {
-  uz: {
-    startRule: "Kartada sonlar bittadan paydo bo'ladi. Barcha sonlarni yodda tut! Sonlar yo'qolgach, ularning yig'indisini top. O'yin 2 ta sondan boshlanadi — har to'g'ri javobda 1 ta son qo'shiladi. Noto'g'ri javob yoki vaqt tugasa o'yin tugaydi.",
-    playBtn:   "O'ynash",
-    hint:      "Sonlar yig'indisini toping",
-    finish:    "Tugatish",
-    scoreLabel:"To'g'ri:",
-    bestLabel: "Rekord:",
-    countBadge: n => `${n} ta son`,
-    endTimeout:"⏱️ Vaqt tugadi!",
-    endWrong:  "❌ Noto'g'ri javob!",
-    lblCorrect:"✅ To'g'ri javoblar:",
-    lblMaxNums:"📊 Eng ko'p son:",
-    lblBest:   "🏆 Rekord:",
-    playAgain: "Qayta o'ynash",
-    newRecord: "🎉 Yangi rekord!",
-    homeBtn: 'Bosh sahifa', replayBtn: "Qayta o'ynash", nextBtn: "Keyingi o'yin",
-  },
-  ru: {
-    startRule: 'На карточке числа появляются по одному. Запомни все числа! После того как они исчезнут, найди их сумму. Игра начинается с 2 чисел — с каждым правильным ответом добавляется ещё одно. Ошибка или время — игра окончена.',
-    playBtn:   'Играть',
-    hint:      'Найдите сумму чисел',
-    finish:    'Завершить',
-    scoreLabel:'Правильных:',
-    bestLabel: 'Рекорд:',
-    countBadge: n => `${n} числа`,
-    endTimeout:'⏱️ Время вышло!',
-    endWrong:  '❌ Неверный ответ!',
-    lblCorrect:'✅ Правильных ответов:',
-    lblMaxNums:'📊 Макс. чисел:',
-    lblBest:   '🏆 Рекорд:',
-    playAgain: 'Играть снова',
-    newRecord: '🎉 Новый рекорд!',
-    homeBtn: 'Главная', replayBtn: 'Играть снова', nextBtn: 'Следующая игра',
-  },
-  en: {
-    startRule: 'Numbers appear on the card one by one. Remember all of them! After they disappear, find their sum. The game starts with 2 numbers — each correct answer adds one more. Wrong answer or timeout ends the game.',
-    playBtn:   'Play',
-    hint:      'Find the sum of numbers',
-    finish:    'Finish Game',
-    scoreLabel:'Correct:',
-    bestLabel: 'Best:',
-    countBadge: n => `${n} numbers`,
-    endTimeout:"⏱️ Time's up!",
-    endWrong:  '❌ Wrong answer!',
-    lblCorrect:'✅ Correct answers:',
-    lblMaxNums:'📊 Max numbers:',
-    lblBest:   '🏆 Best:',
-    playAgain: 'Play Again',
-    newRecord: '🎉 New record!',
-    homeBtn: 'Home', replayBtn: 'Play Again', nextBtn: 'Next game',
-  },
-};
+  /* ── Constants ── */
+  const GAME_ID = 'math_game';
+  const LIVES = 3;
+  const MS = 1000;
+  const CORRECT_MS = 400;
+  const WRONG_MS = 1000;
+  const CHOICE_COUNT = 4;
+  const WRONG_COUNT = CHOICE_COUNT - 1;
+  const START_N = 2;
+  const NUM_MIN = 1, NUM_MAX = 9;
+  const MATH_SPEED_MS = { easy: 1000, medium: 700, hard: 500 };
+  const MATH_GAP_MS = 150;
+  const MATH_ANSWER_BASE_S = 4;
+  const MATH_ANSWER_PER_NUM_S = 0.5;
+  const PICK_TRIES = 200;
+  const KEY_SPEED = 'mp_math_speed';
+  const KEY_BEST = 'mp_math_best';
+  const DEFAULT_SPEED = 'medium';
+  const SPEED_KEY = { easy: 'mathEasy', medium: 'mathMedium', hard: 'mathHard' };
+  const PAUSABLE = ['flash', 'answer', 'feedback'];
+  const MARKS = '<svg class="mp-svg mp-mark mp-mark--ok" aria-hidden="true"><use href="#i-check"/></svg><svg class="mp-svg mp-mark mp-mark--bad" aria-hidden="true"><use href="#i-cross"/></svg>';
+  const HEART_HTML = '<svg class="mp-heart" aria-hidden="true"><use href="#i-heart"/></svg>';
 
-/* ── State ───────────────────────────────────────────────────────────────── */
-let lang      = localStorage.getItem('brain_lang') || 'uz';
-let best      = parseInt(localStorage.getItem('math_best_score') || '0', 10);
-let numCount  = 2;   // starts at 2, grows each correct answer
-let correctCount = 0;
-let locked    = false;
-let running   = false;
-let seqTOs    = [];
-let timerTO   = null;
+  C.extend({
+    uz: {
+      mathName: "Yig'indi", mathRotate: 'Telefonni tik tuting', mathTheme: 'Mavzu', mathRestart: 'Qayta boshlash',
+      mathSpeed: 'Tezlik', mathEasy: 'Oson', mathMedium: "O'rta", mathHard: 'Qiyin', mathSec: '{n} s',
+      mathCount: '{n} ta son', mathPick: "Yig'indini tanlang", mathMaxN: 'Eng ko\'p son'
+    },
+    ru: {
+      mathName: 'Сумма', mathRotate: 'Держите телефон вертикально', mathTheme: 'Тема', mathRestart: 'Начать заново',
+      mathSpeed: 'Скорость', mathEasy: 'Лёгкий', mathMedium: 'Средний', mathHard: 'Сложный', mathSec: '{n} с',
+      mathCount: 'Чисел: {n}', mathPick: 'Выберите сумму', mathMaxN: 'Больше всего чисел'
+    },
+    en: {
+      mathName: 'Flash Sum', mathRotate: 'Hold the phone upright', mathTheme: 'Theme', mathRestart: 'Restart',
+      mathSpeed: 'Speed', mathEasy: 'Easy', mathMedium: 'Medium', mathHard: 'Hard', mathSec: '{n} s',
+      mathCount: '{n} numbers', mathPick: 'Pick the sum', mathMaxN: 'Most numbers'
+    }
+  });
 
-const NUM_MS  = 700;   // interval between numbers
-const HIDE_MS = 1000;  // pause after last number
-const Q_MS    = 5000;  // answer time
-
-/* ── DOM ─────────────────────────────────────────────────────────────────── */
-const cardEl       = document.getElementById('card');
-const hintEl       = document.getElementById('hint-text');
-const answersEl    = document.getElementById('answers');
-const countBadge   = document.getElementById('count-badge');
-const progressBar  = document.getElementById('progress-bar');
-const hScoreEl     = document.getElementById('h-score');
-const hBestEl      = document.getElementById('h-best');
-const lblScore     = document.getElementById('lbl-score');
-const lblBest      = document.getElementById('lbl-best');
-const lblFinish    = document.getElementById('lbl-finish');
-const finishBtn    = document.getElementById('finish-btn');
-const startOv      = document.getElementById('start-ov');
-const endOv        = document.getElementById('end-ov');
-const startRule    = document.getElementById('start-rule');
-const playBtn      = document.getElementById('play-btn');
-const playAgainBtn = document.getElementById('btn-replay');
-const endIcon      = document.getElementById('end-icon');
-const endReason    = document.getElementById('end-reason');
-const endCorrect   = document.getElementById('end-correct');
-const endMaxNums   = document.getElementById('end-max-nums');
-const endBestVal   = document.getElementById('end-best-val');
-const endRecordMsg = document.getElementById('end-record-msg');
-const lblCorrect   = document.getElementById('lbl-correct');
-const lblMaxNums   = document.getElementById('lbl-max-nums');
-const lblEndBest   = document.getElementById('lbl-end-best');
-
-/* ── Helpers ─────────────────────────────────────────────────────────────── */
-function T() { return TR[lang]; }
-function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+  /* PURE_START (tests extract this block) */
+  function rand(a, b, rnd) { return Math.floor((rnd || Math.random)() * (b - a + 1)) + a; }
+  function shuffle(arr, rnd) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor((rnd || Math.random)() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
   }
-  return a;
-}
-function clearSeqTOs() { seqTOs.forEach(clearTimeout); seqTOs = []; }
-
-/* ── Place number avoiding overlaps ─────────────────────────────────────── */
-function placeNum(value, placed) {
-  const el = document.createElement('div');
-  el.className = 'card-num';
-  el.textContent = value;
-
-  const cardW = cardEl.clientWidth  || 400;
-  const cardH = cardEl.clientHeight || 200;
-  const pad   = 14;
-  const elW   = 46, elH = 46;
-
-  let x, y, attempts = 0, ok = false;
-  while (attempts < 60) {
-    x = randInt(pad, cardW - elW - pad);
-    y = randInt(pad, cardH - elH - pad);
-    ok = placed.every(p => Math.abs(p.x - x) > elW + 8 || Math.abs(p.y - y) > elH + 8);
-    if (ok) break;
-    attempts++;
+  function makeSequence(n, rnd) {
+    const seq = [];
+    for (let i = 0; i < n; i++) seq.push(rand(NUM_MIN, NUM_MAX, rnd));
+    return seq;
   }
-  placed.push({ x, y });
-
-  el.style.left = x + 'px';
-  el.style.top  = y + 'px';
-  cardEl.appendChild(el);
-  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
-}
-
-/* ── Build answer options ────────────────────────────────────────────────── */
-function buildAnswers(correct) {
-  const wrongs = new Set();
-  let attempts = 0;
-  while (wrongs.size < 2 && attempts < 200) {
-    const delta = randInt(2, 8) * (Math.random() < 0.5 ? 1 : -1);
-    const val = correct + delta;
-    if (val > 0 && val !== correct) wrongs.add(val);
-    attempts++;
+  function sumOf(seq) { return seq.reduce((a, b) => a + b, 0); }
+  function answerTimeMs(n) { return (MATH_ANSWER_BASE_S + MATH_ANSWER_PER_NUM_S * n) * MS; }
+  // plausible wrong values: near +-1, near +-2, a dropped number, a doubled number
+  function wrongFrom(kind, correct, seq, rnd) {
+    const sign = (rnd || Math.random)() < 0.5 ? 1 : -1;
+    if (kind === 'near1') return correct + sign;
+    if (kind === 'near2') return correct + 2 * sign;
+    const one = seq[rand(0, seq.length - 1, rnd)];
+    return kind === 'drop' ? correct - one : correct + one;
   }
-  // Fallback if not enough wrongs
-  let fallback = 1;
-  while (wrongs.size < 2) { if (fallback !== correct) wrongs.add(fallback); fallback++; }
+  // 4 unique positive options (correct + 3 wrong), shuffled
+  function buildChoices(correct, seq, rnd) {
+    const kinds = ['near1', 'near2', 'drop', 'dup'];
+    const order = shuffle(kinds, rnd);
+    const wrongs = new Set();
+    for (let t = 0; wrongs.size < WRONG_COUNT && t < PICK_TRIES; t++) {
+      const kind = t < WRONG_COUNT ? order[t] : kinds[rand(0, kinds.length - 1, rnd)];
+      const v = wrongFrom(kind, correct, seq, rnd);
+      if (v > 0 && v !== correct) wrongs.add(v);
+    }
+    for (let d = 1; wrongs.size < WRONG_COUNT; d++) {
+      if (correct + d !== correct) wrongs.add(correct + d);
+      if (wrongs.size < WRONG_COUNT && correct - d > 0) wrongs.add(correct - d);
+    }
+    return shuffle([correct, ...wrongs], rnd);
+  }
+  /* PURE_END */
+  window.MPMath = { makeSequence, sumOf, buildChoices, answerTimeMs, MATH_SPEED_MS, MATH_GAP_MS };
 
-  const opts = shuffle([correct, ...[...wrongs]]);
-  answersEl.innerHTML = '';
-  opts.forEach(val => {
-    const btn = document.createElement('button');
-    btn.className   = 'ans-btn';
-    btn.textContent = val;
-    btn.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      onAnswer(btn, val === correct, false);
+  /* ── Storage (never silent) ── */
+  function readStore(key) {
+    try { return localStorage.getItem(key); } catch (e) { console.warn(TAG, 'read ' + key + ' failed', e); return null; }
+  }
+  function writeStore(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) { console.warn(TAG, 'write ' + key + ' failed', e); }
+  }
+  function loadBest() {
+    const raw = readStore(KEY_BEST);
+    if (!raw) return {};
+    try {
+      const o = JSON.parse(raw);
+      return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+    } catch (e) { console.warn(TAG, 'bad ' + KEY_BEST, e); return {}; }
+  }
+
+  /* ── State ── */
+  const cfg = { speed: DEFAULT_SPEED };
+  const storedSpeed = readStore(KEY_SPEED);
+  if (storedSpeed && Object.prototype.hasOwnProperty.call(MATH_SPEED_MS, storedSpeed)) cfg.speed = storedSpeed;
+
+  const round = C.createRound();
+  const lives = C.createLives(LIVES);
+  const g = { phase: 'idle', score: 0, total: 0, n: START_N, maxN: 0, seq: [], answer: 0, answerEnd: 0, answerTotal: 0, remaining: 0, pausedFrom: null, after: null };
+
+  const $ = id => document.getElementById(id);
+  const bar = $('bar'), livesEl = $('lives'), choicesEl = $('choices'), numEl = $('num'), statusEl = $('status');
+  let hearts = [];
+
+  /* ── Rendering ── */
+  function buildStatic() {
+    livesEl.innerHTML = HEART_HTML.repeat(LIVES);
+    hearts = Array.from(livesEl.children);
+    hideChoices();
+  }
+
+  function setProgress(p, ms) {
+    bar.style.transition = ms ? `transform ${ms}ms linear` : 'none';
+    bar.style.setProperty('--p', p);
+  }
+  function runBar(fromP, ms) {
+    setProgress(fromP, 0);
+    void bar.offsetWidth;
+    setProgress(0, ms);
+  }
+
+  function renderHud() {
+    $('score').textContent = g.score;
+    $('best').textContent = loadBest()[cfg.speed] || 0;
+    hearts.forEach((h, i) => { if (i < lives.left) { h.removeAttribute('data-state'); h.classList.remove('is-losing'); } else h.dataset.state = 'lost'; });
+    livesEl.setAttribute('aria-label', C.T('livesLeft', { n: lives.left }));
+  }
+
+  function renderStatus() {
+    const phase = g.phase === 'paused' ? g.pausedFrom : g.phase;
+    if (phase === 'flash') statusEl.textContent = C.T('mathCount', { n: g.n });
+    else if (phase === 'answer' || phase === 'feedback') statusEl.textContent = C.T('mathPick');
+    else statusEl.textContent = '';
+  }
+
+  function renderSegs() {
+    document.querySelectorAll('[data-seg="speed"]').forEach(el => {
+      el.innerHTML = Object.keys(MATH_SPEED_MS).map(k =>
+        `<button type="button" data-speed="${k}" aria-pressed="${k === cfg.speed}"><span class="mm-diff"><span>${C.T(SPEED_KEY[k])}</span><small>${C.T('mathSec', { n: MATH_SPEED_MS[k] / MS })}</small></span></button>`).join('');
     });
-    answersEl.appendChild(btn);
-  });
-}
-
-/* ── Next question ───────────────────────────────────────────────────────── */
-function nextQuestion() {
-  locked = false;
-  clearTimeout(timerTO);
-  clearSeqTOs();
-  answersEl.innerHTML = '';
-  cardEl.innerHTML    = '';
-
-  progressBar.style.transition = 'none';
-  progressBar.style.width = '100%';
-
-  countBadge.textContent = T().countBadge(numCount);
-
-  const numbers = Array.from({ length: numCount }, () => randInt(1, 9));
-  const correct = numbers.reduce((a, b) => a + b, 0);
-  const placed  = [];
-
-  // Show numbers one by one
-  numbers.forEach((n, i) => {
-    const to = setTimeout(() => {
-      placeNum(n, placed);
-
-      if (i === numbers.length - 1) {
-        const hideTO = setTimeout(() => {
-          // Fade out
-          cardEl.querySelectorAll('.card-num').forEach(el => el.classList.remove('show'));
-          const clearTO = setTimeout(() => {
-            cardEl.innerHTML = '';
-            buildAnswers(correct);
-            startAnswerTimer();
-          }, 320);
-          seqTOs.push(clearTO);
-        }, HIDE_MS);
-        seqTOs.push(hideTO);
-      }
-    }, i * NUM_MS);
-    seqTOs.push(to);
-  });
-}
-
-/* ── Answer timer ────────────────────────────────────────────────────────── */
-function startAnswerTimer() {
-  progressBar.style.transition = 'none';
-  progressBar.style.width = '100%';
-  progressBar.getBoundingClientRect();
-  progressBar.style.transition = `width ${Q_MS}ms linear`;
-  progressBar.style.width = '0%';
-
-  timerTO = setTimeout(() => {
-    if (!locked) onAnswer(null, false, true);
-  }, Q_MS);
-}
-
-/* ── Answer handler ──────────────────────────────────────────────────────── */
-function onAnswer(btn, isCorrect, isTimeout) {
-  if (locked || !running) return;
-  locked = true;
-  clearTimeout(timerTO);
-  clearSeqTOs();
-
-  const w = getComputedStyle(progressBar).width;
-  progressBar.style.transition = 'none';
-  progressBar.style.width = w;
-
-  if (isCorrect) {
-    correctCount++;
-    numCount++;
-    hScoreEl.textContent = correctCount;
-    TG.haptic('light');
-
-    if (btn) btn.classList.add('flash-ok');
-    setTimeout(() => {
-      if (btn) btn.classList.remove('flash-ok');
-      cardEl.innerHTML    = '';
-      answersEl.innerHTML = '';
-      nextQuestion();
-    }, 420);
-  } else {
-    if (btn) btn.classList.add('flash-err');
-    setTimeout(() => {
-      if (btn) btn.classList.remove('flash-err');
-      endGame(isTimeout ? 'timeout' : 'wrong');
-    }, 440);
+    document.querySelectorAll('[data-lang-seg]').forEach(el => {
+      el.innerHTML = C.LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === C.getLang()}">${l.toUpperCase()}</button>`).join('');
+    });
   }
-}
 
-/* ── End game ────────────────────────────────────────────────────────────── */
-function endGame(reason) {
-  running = false;
-  clearTimeout(timerTO);
-  clearSeqTOs();
-  cardEl.innerHTML    = '';
-  answersEl.innerHTML = '';
-
-  const t = T();
-  endIcon.textContent   = reason === 'timeout' ? '⏱️' : '❌';
-  endReason.textContent = reason === 'timeout' ? t.endTimeout : t.endWrong;
-  endCorrect.textContent  = correctCount;
-  endMaxNums.textContent  = numCount;   // numCount = how many nums were in last question
-  lblCorrect.textContent  = t.lblCorrect;
-  lblMaxNums.textContent  = t.lblMaxNums;
-  lblEndBest.textContent  = t.lblBest;
-
-  let isNewBest = false;
-  if (correctCount > best) {
-    best = correctCount;
-    isNewBest = true;
-    localStorage.setItem('math_best_score', best);
-    endRecordMsg.textContent = t.newRecord;
-  } else {
-    endRecordMsg.textContent = '';
+  function refresh() {
+    C.applyI18n(document);
+    document.documentElement.setAttribute('lang', C.getLang());
+    renderSegs();
+    renderHud();
+    renderStatus();
   }
-  ScoreManager.record('math_game', correctCount);
-  if (isNewBest) { SoundFX.success(); TG.haptic('success'); }
-  else           { SoundFX.fail();    TG.haptic('error'); }
-  endBestVal.textContent = best;
-  hBestEl.textContent    = best;
-  endOv.classList.remove('hidden');
-}
 
-/* ── Apply language ──────────────────────────────────────────────────────── */
-function applyLang(l) {
-  lang = l;
-  localStorage.setItem('brain_lang', lang);
-  document.querySelectorAll('.lang-btn,.ov-lang-btn').forEach(b =>
-    b.classList.toggle('active', b.dataset.lang === lang)
-  );
-  const t = T();
-  hintEl.textContent       = t.hint;
-  lblFinish.textContent    = t.finish;
-  lblScore.textContent     = t.scoreLabel;
-  lblBest.textContent      = t.bestLabel;
-  startRule.innerHTML      = t.startRule;
-  playBtn.textContent      = t.playBtn;
-  countBadge.textContent   = t.countBadge(numCount);
-  hBestEl.textContent      = best;
-  document.getElementById('btn-home').title   = t.homeBtn;
-  document.getElementById('btn-replay').title = t.replayBtn;
-  document.getElementById('btn-next').title   = t.nextBtn;
-}
+  function openSheet(el) { el.classList.add('is-open'); const b = el.querySelector('.mp-btn:not(:disabled)'); if (b) b.focus(); }
+  function closeSheet(el) { el.classList.remove('is-open'); }
 
-/* ── Start game ──────────────────────────────────────────────────────────── */
-function startGame() {
-  numCount     = 2;
-  correctCount = 0;
-  running      = true;
-  hScoreEl.textContent = '0';
-  startOv.classList.add('hidden');
-  endOv.classList.add('hidden');
-  nextQuestion();
-}
+  function showNum(v) {
+    numEl.textContent = v;
+    numEl.classList.remove('is-in');
+    void numEl.offsetWidth;
+    numEl.classList.add('is-in');
+  }
+  function hideNum() { numEl.textContent = ''; numEl.classList.remove('is-in'); }
 
-/* ── Events ──────────────────────────────────────────────────────────────── */
-document.querySelectorAll('.lang-btn,.ov-lang-btn').forEach(b =>
-  b.addEventListener('click', () => applyLang(b.dataset.lang))
-);
-playBtn.addEventListener('click', startGame);
-playAgainBtn.addEventListener('click', startGame);
-finishBtn.addEventListener('click', () => {
-  if (running) { clearTimeout(timerTO); clearSeqTOs(); endGame('timeout'); }
-});
+  // placeholders keep the choices area height fixed while numbers flash
+  function hideChoices() {
+    choicesEl.classList.add('is-off');
+    choicesEl.innerHTML = '<button class="mp-choice" type="button" tabindex="-1" disabled aria-hidden="true">0</button>'.repeat(CHOICE_COUNT);
+  }
 
-/* ── Init ────────────────────────────────────────────────────────────────── */
-applyLang(lang);
+  /* ── Round flow (all timers via round = token-guarded) ── */
+  function flashFrom(i) {
+    if (i >= g.seq.length) { startAnswer(); return; }
+    showNum(g.seq[i]);
+    round.later(MATH_SPEED_MS[cfg.speed], () => {
+      hideNum();
+      round.later(MATH_GAP_MS, () => flashFrom(i + 1));
+    });
+  }
+
+  function startFlash() {
+    round.next();
+    g.phase = 'flash';
+    setProgress(0, 0);
+    hideNum();
+    hideChoices();
+    renderStatus();
+    flashFrom(0);
+  }
+
+  function armAnswerTimer(ms) {
+    g.answerEnd = Date.now() + ms;
+    runBar(ms / g.answerTotal, ms);
+    round.later(ms, () => settle(null));
+  }
+
+  function startAnswer() {
+    g.phase = 'answer';
+    choicesEl.classList.remove('is-off');
+    choicesEl.innerHTML = buildChoices(g.answer, g.seq).map(v =>
+      `<button class="mp-choice" type="button" data-v="${v}" data-state="default"><span>${v}</span>${MARKS}</button>`).join('');
+    renderStatus();
+    g.answerTotal = answerTimeMs(g.n);
+    armAnswerTimer(g.answerTotal);
+  }
+
+  function newQuestion() {
+    g.seq = MPMath.makeSequence(g.n);
+    g.answer = sumOf(g.seq);
+    startFlash();
+  }
+
+  function loseLife() {
+    lives.lose();
+    const h = hearts[lives.left];
+    h.dataset.state = 'lost';
+    h.classList.remove('is-losing');
+    void h.getBoundingClientRect();
+    h.classList.add('is-losing');
+  }
+
+  // btn = tapped choice, or null when the answer time ran out
+  function settle(btn) {
+    if (g.phase !== 'answer') return;       // lock: a second tap, a flash-time tap or a late timer is ignored
+    g.phase = 'feedback';
+    round.next();
+    setProgress(0, 0);
+    g.total++;
+    const ok = !!btn && Number(btn.dataset.v) === g.answer;
+    Array.from(choicesEl.children).forEach(el => {
+      if (Number(el.dataset.v) === g.answer && !ok) el.dataset.state = 'correct';
+      else if (el !== btn) el.dataset.state = 'disabled';
+    });
+    if (ok) {
+      btn.dataset.state = 'correct';
+      g.score++;
+      g.maxN = Math.max(g.maxN, g.n);
+      g.n++;
+      TG.haptic('light');
+    } else {
+      if (btn) btn.dataset.state = 'wrong';
+      loseLife();
+      SoundFX.fail(); TG.haptic('error');
+    }
+    renderHud();
+    g.after = !ok && lives.isOver() ? finishGame : newQuestion;
+    round.later(ok ? CORRECT_MS : WRONG_MS, g.after);
+  }
+
+  function finishGame() {
+    g.phase = 'over';
+    renderStatus();
+    const res = C.buildResult({ gameId: GAME_ID, score: g.score, correct: g.score, total: g.total });
+    const all = loadBest();                  // best is per speed; buildResult already fed overall stats
+    const prev = all[cfg.speed] || 0;
+    res.isNewBest = g.score > prev;
+    res.best = res.isNewBest ? g.score : prev;
+    if (res.isNewBest) { all[cfg.speed] = res.best; writeStore(KEY_BEST, JSON.stringify(all)); SoundFX.success(); TG.haptic('success'); }
+    $('resScore').textContent = g.score;
+    $('resMax').textContent = g.maxN || '—';
+    $('resBest').textContent = res.best;
+    $('resAcc').textContent = res.accuracy + '%';
+    $('resChip').hidden = !res.isNewBest;
+    renderHud();
+    openSheet($('ovResult'));
+  }
+
+  function startGame() {
+    ['ovStart', 'ovPause', 'ovResult'].forEach(id => closeSheet($(id)));
+    lives.reset();
+    g.score = 0; g.total = 0; g.n = START_N; g.maxN = 0;
+    renderHud();
+    newQuestion();
+  }
+
+  function pauseGame() {
+    if (!PAUSABLE.includes(g.phase)) return;
+    g.pausedFrom = g.phase;
+    if (g.phase === 'answer') {
+      g.remaining = Math.max(0, g.answerEnd - Date.now());
+      setProgress(g.remaining / g.answerTotal, 0);
+    }
+    round.next();
+    g.phase = 'paused';
+    openSheet($('ovPause'));
+  }
+
+  function resumeGame() {
+    closeSheet($('ovPause'));
+    g.phase = g.pausedFrom;
+    if (g.pausedFrom === 'flash') startFlash();          // same numbers, from the start
+    else if (g.pausedFrom === 'answer') {
+      if (g.remaining <= 0) { settle(null); return; }
+      armAnswerTimer(g.remaining);
+    } else if (g.pausedFrom === 'feedback') g.after();
+  }
+
+  /* ── Events ── */
+  choicesEl.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('.mp-choice') : null;
+    if (b && !b.disabled) settle(b);
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    if (b.dataset.lang) C.setLang(b.dataset.lang);
+    if (b.dataset.speed) {
+      cfg.speed = b.dataset.speed;
+      writeStore(KEY_SPEED, cfg.speed);
+      renderSegs();
+      renderHud();
+    }
+  });
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+  $('restartBtn').addEventListener('click', startGame);
+  $('resumeBtn').addEventListener('click', resumeGame);
+  $('pauseBtn').addEventListener('click', pauseGame);
+  $('themeBtn').addEventListener('click', () => window.Theme.toggle());
+  C.onVisibilityPause({ pause: pauseGame });
+  C.onLangChange(refresh);
+
+  /* ── Init ── */
+  TG.init();
+  buildStatic();
+  refresh();
+  openSheet($('ovStart'));
+})();
 </script>
 </body>
 </html>
