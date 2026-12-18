@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIND Pro</title>
+<link rel="stylesheet" href="shared/mindpro.css">
+<style>
+  /* menu only: scrollable list of wide cards. Tokens only, no raw colours. */
+  .menu-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .menu-screen { height: auto; min-height: 100dvh; overflow: visible; }
+  .menu-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--touch); }
+  .menu-title { margin: 0; font: var(--t-title); color: var(--ink); }
+  .menu-tools { display: flex; align-items: center; gap: var(--s2); }
+  .menu-streak { margin: 0; font: var(--t-label); color: var(--accent-text); }
+  .menu-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+  .menu-card {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3);
+    min-height: calc(var(--touch) + var(--s5)); padding: var(--s3) var(--s4);
+    background: var(--surface-2); color: var(--ink); border-radius: var(--r-lg); text-decoration: none;
+  }
+  .menu-card:active { background: var(--track); }
+  .menu-ico { width: calc(var(--touch) - var(--s2)); height: calc(var(--touch) - var(--s2)); color: var(--accent-strong); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .menu-text { display: grid; gap: var(--s1); min-width: 0; }
+  .menu-name { font: var(--t-label); }
+  .menu-desc { font: var(--t-small); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-best { display: grid; justify-items: end; gap: var(--s1); font: var(--t-small); color: var(--muted); }
+  .menu-best b { font: var(--t-label); color: var(--ink); }
+  @media (hover: hover) { .menu-card:hover { background: color-mix(in srgb, var(--surface-2) 94%, var(--ink)); } }
+</style>
+</head>
+<body>
+
+<svg class="menu-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></symbol>
+  <symbol id="g-fly" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="3" ry="5"/><circle cx="12" cy="7" r="2"/><path d="M9 12C5 11 3 8 4 5c3 0 5 2 5 5M15 12c4-1 6-4 5-7-3 0-5 2-5 5"/></symbol>
+  <symbol id="g-iq" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></symbol>
+  <symbol id="g-mental" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V8M9 2h6"/></symbol>
+  <symbol id="g-sum" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><path d="M3 3l2 2M21 3l-2 2M3 21l2-2M21 21l-2-2"/></symbol>
+  <symbol id="g-colors" viewBox="0 0 24 24"><path d="M12 3c5 5 7 8 7 11a7 7 0 0 1-14 0c0-3 2-6 7-11z"/></symbol>
+  <symbol id="g-rotating" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></symbol>
+  <symbol id="g-orbita" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-30 12 12)"/></symbol>
+</svg>
+
+<div class="mp-screen menu-screen">
+  <header class="menu-head">
+    <h1 class="menu-title">MIND Pro</h1>
+    <div class="menu-tools">
+      <div class="mp-seg" role="group" data-lang-seg data-i18n-aria="language"></div>
+      <button class="mp-icon-btn" id="themeBtn" type="button" data-i18n-aria="menuTheme"><svg class="mp-svg" aria-hidden="true"><use href="#i-contrast"/></svg></button>
+    </div>
+  </header>
+  <p class="menu-streak" id="streak" hidden></p>
+  <ul class="menu-list" id="list"></ul>
+</div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="shared/telegram.js"></script>
+<script src="shared/theme.js"></script>
+<script src="shared/scoreManager.js"></script>
+<script src="shared/core.js"></script>
+<script>
+(() => {
+  'use strict';
+  const C = window.MPCore;
+  if (!C) { console.error('[menu] MPCore missing'); return; }
+  const SM = window.ScoreManager;
+
+  C.extend({
+    uz: { menuTheme: 'Mavzu', menuStreak: '{n} kun ketma-ket' },
+    ru: { menuTheme: 'Тема', menuStreak: '{n} дн. подряд' },
+    en: { menuTheme: 'Theme', menuStreak: '{n}-day streak' }
+  });
+
+  /* id = ScoreManager id (null: no record shown) */
+  const GAME_LIST = [
+    { id: 'fly_game', href: 'fly_game.html', icon: 'g-fly',
+      name: { uz: 'Pashsha', ru: 'Муха', en: 'Fly' },
+      desc: { uz: "Pashsha yo'lini xayolda kuzat", ru: 'Следи за мухой в уме', en: 'Track the fly in your head' } },
+    { id: 'iq_game', href: 'iq_game.html', icon: 'g-iq',
+      name: { uz: 'IQ', ru: 'IQ', en: 'IQ' },
+      desc: { uz: 'Raqamlar joyini eslab qol', ru: 'Запомни, где стоят цифры', en: 'Remember where the numbers are' } },
+    { id: 'mental_math', href: 'mental_math.html', icon: 'g-mental',
+      name: { uz: 'Tez hisob', ru: 'Устный счёт', en: 'Mental Math' },
+      desc: { uz: 'Misollarni tez yech', ru: 'Решай примеры на скорость', en: 'Solve problems against the clock' } },
+    { id: 'math_game', href: 'math_game.html', icon: 'g-sum',
+      name: { uz: "Yig'indi", ru: 'Сумма', en: 'Flash Sum' },
+      desc: { uz: "Chaqnab o'tgan sonlarni qo'sh", ru: 'Сложи мелькающие числа', en: 'Add up the flashing numbers' } },
+    { id: 'colors_game', href: 'colors_game.html', icon: 'g-colors',
+      name: { uz: 'Ranglar', ru: 'Цвета', en: 'Colors' },
+      desc: { uz: "So'z emas, rangini tanla", ru: 'Выбери цвет, а не слово', en: 'Pick the ink, not the word' } },
+    { id: 'rotating_numbers', href: 'Aylanuvchi%20sonlar.html', icon: 'g-rotating',
+      name: { uz: 'Aylanuvchi sonlar', ru: 'Вращающиеся числа', en: 'Rotating Numbers' },
+      desc: { uz: 'Aylanayotgan sonlarni tartib bilan top', ru: 'Найди вращающиеся числа по порядку', en: 'Find spinning numbers in order' } },
+    { id: null, href: 'mind-pro-orbita.html', icon: 'g-orbita',
+      name: { uz: 'Orbita', ru: 'Орбита', en: 'Orbita' },
+      desc: { uz: 'Diqqat, xotira va mantiq sinovi', ru: 'Тест внимания, памяти и логики', en: 'Attention, memory and logic test' } }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const list = $('list');
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function buildCards() {
+    GAME_LIST.forEach(g => {
+      const li = el('li');
+      const a = el('a', 'menu-card');
+      a.href = g.href;
+      a.dataset.id = g.id || '';
+      a.innerHTML = `<svg class="mp-svg menu-ico" aria-hidden="true"><use href="#${g.icon}"/></svg>`;
+      const text = el('span', 'menu-text');
+      text.append(el('span', 'menu-name'), el('span', 'menu-desc'));
+      a.append(text);
+      if (g.id) {
+        const best = el('span', 'menu-best');
+        best.append(el('span', 'menu-best-label'), el('b', 'menu-best-val'));
+        a.append(best);
+      }
+      li.append(a);
+      list.append(li);
+    });
+  }
+
+  function renderLangSeg() {
+    document.querySelectorAll('[data-lang-seg]').forEach(seg => {
+      seg.innerHTML = C.LANGS.map(l => `<button type="button" data-lang="${l}" aria-pressed="${l === C.getLang()}">${l.toUpperCase()}</button>`).join('');
+    });
+  }
+
+  function renderRecords() {
+    GAME_LIST.forEach((g, i) => {
+      if (!g.id) return;
+      list.children[i].querySelector('.menu-best-val').textContent = SM ? SM.bestFmt(g.id) : '—';
+    });
+    const count = SM ? SM.getStreak().count : 0;
+    const s = $('streak');
+    s.hidden = !(count > 0);
+    if (count > 0) s.textContent = C.T('menuStreak', { n: count });
+  }
+
+  function renderTexts() {
+    const lang = C.getLang();
+    document.documentElement.lang = lang;
+    C.applyI18n();
+    GAME_LIST.forEach((g, i) => {
+      const a = list.children[i].firstElementChild;
+      a.querySelector('.menu-name').textContent = g.name[lang];
+      a.querySelector('.menu-desc').textContent = g.desc[lang];
+      const lab = a.querySelector('.menu-best-label');
+      if (lab) lab.textContent = C.T('best');
+    });
+    renderLangSeg();
+    renderRecords();
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-lang]');
+    if (b) C.setLang(b.dataset.lang);
+  });
+  $('themeBtn').addEventListener('click', () => window.Theme.toggle());
+  C.onLangChange(renderTexts);
+  window.addEventListener('pageshow', renderRecords);
+
+  buildCards();
+  renderTexts();
+  window.TG.init();
+  window.TG.backButton(false);
+})();
+</script>
+</body>
+</html>
