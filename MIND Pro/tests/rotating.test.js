@@ -7,22 +7,22 @@ const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'Aylanuvchi sonlar.html'), 'utf8');
 const m = html.match(/\/\* PURE_START[^*]*\*\/([\s\S]*?)\/\* PURE_END \*\//);
 assert.ok(m, 'pure block markers present');
-const api = new Function(m[1] + '; return { levelCfg, layoutSlots, makeItems, clampDt, stepAngle, tickTime, penalize, hitRadius, nearest, RN_PENALTY_S, RN_HIT_PX, RN_DT_MAX_S };')();
+const api = new Function(m[1] + '; return { levelCfg, layoutSlots, makeItems, clampDt, stepAngle, tickTime, penalize, hitRadius, nearest, RN_TOTAL_S, RN_PENALTY_S, RN_HIT_PX, RN_DT_MAX_S };')();
 
 test('levelCfg: count, speed and time per level', () => {
-  assert.deepStrictEqual(api.levelCfg(1), { n: 15, spd: 1, timeS: 30 });
-  assert.deepStrictEqual(api.levelCfg(2), { n: 20, spd: 1, timeS: 40 });
-  assert.deepStrictEqual(api.levelCfg(6), { n: 40, spd: 1, timeS: 80 });
-  assert.deepStrictEqual(api.levelCfg(7), { n: 40, spd: 1.25, timeS: 80 });
-  assert.deepStrictEqual(api.levelCfg(50), { n: 40, spd: 3, timeS: 80 });
+  assert.deepStrictEqual(api.levelCfg(1), { n: 15, spd: 1 });
+  assert.deepStrictEqual(api.levelCfg(2), { n: 20, spd: 1 });
+  assert.deepStrictEqual(api.levelCfg(6), { n: 40, spd: 1 });
+  assert.deepStrictEqual(api.levelCfg(7), { n: 40, spd: 1.25 });
+  assert.deepStrictEqual(api.levelCfg(50), { n: 40, spd: 3 });
   assert.deepStrictEqual(api.levelCfg(1000), api.levelCfg(50));
 });
 
-test('levelCfg: time is 2 s per number, speed never decreases', () => {
+test('levelCfg: speed never decreases, no per-level timer', () => {
   let prev = 0;
   for (let L = 1; L <= 40; L++) {
     const c = api.levelCfg(L);
-    assert.strictEqual(c.timeS, c.n * 2);
+    assert.strictEqual(c.timeS, undefined);
     assert.ok(c.spd >= prev);
     prev = c.spd;
   }
@@ -73,6 +73,12 @@ test('hitRadius: at least 22 px (44 px target), grows with big glyphs', () => {
   assert.strictEqual(api.hitRadius(10), api.RN_HIT_PX);
   assert.ok(api.hitRadius(14) >= 22);
   assert.strictEqual(api.hitRadius(60), 30);
+});
+
+test('one shared 60 s timer; penalty is 3 s', () => {
+  assert.strictEqual(api.RN_TOTAL_S, 60);
+  assert.strictEqual(api.RN_PENALTY_S, 3);
+  assert.strictEqual(api.penalize(api.RN_TOTAL_S), 57);
 });
 
 test('penalize / tickTime never go below 0', () => {

@@ -21,7 +21,8 @@
     iq_game:     { file: 'iq_game.html',     dir: 'max', legacy: ['iq_best'],           fmt: fmtPlain },
     math_game:   { file: 'math_game.html',   dir: 'max', legacy: ['math_best_score'],   fmt: fmtPlain },
     mental_math: { file: 'mental_math.html', dir: 'max', legacy: ['mental_best_score'], fmt: fmtPlain },
-    rotating_numbers: { file: 'Aylanuvchi sonlar.html', dir: 'max', legacy: [], fmt: fmtPlain }
+    rotating_numbers: { file: 'Aylanuvchi sonlar.html', dir: 'max', legacy: [], fmt: fmtPlain },   // old lives-mode key, kept so its records stay readable
+    rotating_60: { file: 'Aylanuvchi sonlar.html', dir: 'max', legacy: [], fmt: fmtPlain }
   };
 
   function memoryStorage() {

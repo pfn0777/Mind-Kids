@@ -10,6 +10,7 @@
   .rn-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
   /* topbar, HUD, progress, zone (status row + round board) */
   .rn-screen { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .rn-screen .mp-hud { grid-template-columns: 1fr auto; }   /* no lives column */
   .rn-status { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); margin: 0; }
   .rn-next { display: flex; align-items: baseline; gap: var(--s2); font: var(--t-title); color: var(--muted); white-space: nowrap; }
   .rn-next b { font: var(--t-display); color: var(--ink); min-width: 2ch; }
@@ -41,7 +42,6 @@
 <svg class="rn-sprite" aria-hidden="true" focusable="false">
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
-  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></symbol>
   <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></symbol>
   <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
 </svg>
@@ -62,7 +62,6 @@
   </div>
   <div class="mp-hud">
     <div class="mp-score"><span data-i18n="score"></span> <b id="score">0</b></div>
-    <div class="mp-lives" id="lives" role="img"></div>
     <div class="mp-score rn-best"><span data-i18n="best"></span> <b id="best">0</b></div>
   </div>
   <div class="mp-progress" role="presentation"><div class="mp-progress__bar" id="bar" style="--p:0"></div></div>
@@ -133,28 +132,26 @@
   if (!C) { console.error('[rotating] MPCore missing'); return; }
 
   /* ── Constants ── */
-  const GAME_ID = 'rotating_numbers';
-  const LIVES = 3;
+  const GAME_ID = 'rotating_60';
   const TOAST_MS = 1000;
   const WRONG_MS = 300;
   const FONT_MIN_PX = 14;
-  const HEART_HTML = '<svg class="mp-heart" aria-hidden="true"><use href="#i-heart"/></svg>';
-  const PAUSABLE = ['play', 'clear', 'reveal'];
+  const PAUSABLE = ['play', 'clear'];
 
   C.extend({
     uz: {
       rnName: 'Aylanuvchi sonlar', rnRotate: 'Telefonni tik tuting', rnTheme: 'Mavzu', rnRestart: 'Qayta boshlash',
-      rnRules: "Sonlarni 1 dan boshlab tartib bilan bosing. Xato bosish vaqtdan 3 soniya oladi. Vaqt tugasa jon ketadi. 3 jon bor.",
+      rnRules: "60 soniyada iloji boricha ko'p sonni 1 dan tartib bilan bosing. Xato bosish vaqtdan 3 soniya oladi.",
       rnNext: 'Keyingi:', rnRound: 'Raund {n}', rnNum: 'Son {n}', rnReached: 'Erishilgan raund', rnErrors: 'Xatolar'
     },
     ru: {
       rnName: 'Вращающиеся числа', rnRotate: 'Держите телефон вертикально', rnTheme: 'Тема', rnRestart: 'Начать заново',
-      rnRules: 'Нажимайте числа по порядку, начиная с 1. Ошибка отнимает 3 секунды. Если время вышло, теряется жизнь. Всего 3 жизни.',
+      rnRules: 'Нажимайте как можно больше чисел по порядку, начиная с 1, за 60 секунд. Ошибка отнимает 3 секунды.',
       rnNext: 'Дальше:', rnRound: 'Раунд {n}', rnNum: 'Число {n}', rnReached: 'Достигнутый раунд', rnErrors: 'Ошибки'
     },
     en: {
       rnName: 'Rotating Numbers', rnRotate: 'Hold the phone upright', rnTheme: 'Theme', rnRestart: 'Restart',
-      rnRules: 'Tap the numbers in order, starting from 1. A wrong tap costs 3 seconds. When time runs out you lose a life. You have 3 lives.',
+      rnRules: 'Tap as many numbers as you can in order, starting from 1, within 60 seconds. A wrong tap costs 3 seconds.',
       rnNext: 'Next:', rnRound: 'Round {n}', rnNum: 'Number {n}', rnReached: 'Round reached', rnErrors: 'Mistakes'
     }
   });
@@ -162,8 +159,8 @@
   /* PURE_START (tests extract this block) */
   const RN_N_START = 15, RN_N_STEP = 5, RN_N_MAX = 40;
   const RN_SPD_BASE = 1, RN_SPD_STEP = 0.25, RN_SPD_MAX = 3;
-  const RN_SEC_PER_NUM = 2, RN_PENALTY_S = 3;
-  const RN_HIT_PX = 22, RN_REVEAL_MS = 1000, RN_CLEAR_MS = 1000;
+  const RN_TOTAL_S = 60, RN_PENALTY_S = 3;
+  const RN_HIT_PX = 22, RN_CLEAR_MS = 1000;
   const RN_SPD_FROM = (RN_N_MAX - RN_N_START) / RN_N_STEP + 1;   // first level at max count: speed starts rising after it
   const RN_RADIUS = 0.43, RN_RING_MIN = 2, RN_FS_RATIO = 0.5, RN_W_BASE = 0.12, RN_W_STEP = 0.04;
   const RN_DT_MAX_S = 0.05, RN_MS = 1000, RN_TAU = Math.PI * 2;
@@ -171,7 +168,7 @@
     const lv = Math.max(1, Math.floor(L) || 1);
     const n = Math.min(RN_N_MAX, RN_N_START + RN_N_STEP * (lv - 1));
     const spd = lv <= RN_SPD_FROM ? RN_SPD_BASE : Math.min(RN_SPD_MAX, RN_SPD_BASE + RN_SPD_STEP * (lv - RN_SPD_FROM));
-    return { n, spd, timeS: RN_SEC_PER_NUM * n };
+    return { n, spd };
   }
   // rings: count per ring (largest remainder, sum = n) and glyph size as a fraction of the board width
   function layoutSlots(n) {
@@ -221,32 +218,24 @@
     return best;
   }
   /* PURE_END */
-  window.MPRotating = { levelCfg, layoutSlots, makeItems, clampDt, stepAngle, tickTime, penalize, hitRadius, nearest };
+  window.MPRotating = { RN_TOTAL_S, levelCfg, layoutSlots, makeItems, clampDt, stepAngle, tickTime, penalize, hitRadius, nearest };
 
   /* ── State ── */
   const round = C.createRound();
   const uiRound = C.createRound();
-  const lives = C.createLives(LIVES);
-  const g = { phase: 'idle', level: 1, score: 0, errors: 0, next: 1, timeLeft: 0, timeTotal: 1, items: [], fs: 0, size: 0, glyphPx: 0, frames: 0, after: null, pausedFrom: null, shownRound: '' };
+    const g = { phase: 'idle', level: 1, score: 0, errors: 0, next: 1, timeLeft: 0, timeTotal: RN_TOTAL_S, items: [], fs: 0, size: 0, glyphPx: 0, frames: 0, after: null, pausedFrom: null, shownRound: '' };
   window.MPRotating.game = g;
 
   const $ = id => document.getElementById(id);
-  const board = $('board'), bar = $('bar'), livesEl = $('lives'), toastEl = $('toast');
-  let hearts = [], els = [];
+  const board = $('board'), bar = $('bar'), toastEl = $('toast');
+  let els = [];
 
   /* ── Rendering ── */
-  function buildStatic() {
-    livesEl.innerHTML = HEART_HTML.repeat(LIVES);
-    hearts = Array.from(livesEl.children);
-  }
-
   function setProgress(p) { bar.style.setProperty('--p', Math.max(0, Math.min(1, p))); }
 
   function renderHud() {
     $('score').textContent = g.score;
     $('best').textContent = window.ScoreManager.best(GAME_ID) || 0;
-    hearts.forEach((h, i) => { if (i < lives.left) { h.removeAttribute('data-state'); h.classList.remove('is-losing'); } else h.dataset.state = 'lost'; });
-    livesEl.setAttribute('aria-label', C.T('livesLeft', { n: lives.left }));
   }
 
   function renderNext() { $('nextN').textContent = g.next > g.items.length ? '' : g.next; }
@@ -339,37 +328,20 @@
     const cfg = MPRotating.levelCfg(g.level);
     g.phase = 'play';
     g.next = 1;
-    g.timeTotal = g.timeLeft = cfg.timeS;
     buildBoard(cfg.n);
-    setProgress(1);
+    setProgress(g.timeLeft / g.timeTotal);
     renderNext();
     renderRound(false);
     startLoop();
   }
 
-  function loseLife() {
-    lives.lose();
-    const h = hearts[lives.left];
-    h.dataset.state = 'lost';
-    h.classList.remove('is-losing');
-    void h.getBoundingClientRect();
-    h.classList.add('is-losing');
-  }
-
+  // the single shared timer ran out: the game ends (no lives)
   function timeout() {
     if (g.phase !== 'play') return;
-    g.phase = 'reveal';
     round.next();
     setProgress(0);
-    g.items.forEach((it, i) => { if (!it.found) els[i].dataset.state = 'hint'; });
-    showToast(C.T('timeUp'));
     SoundFX.fail(); TG.haptic('error');
-    g.after = () => {
-      loseLife();
-      renderHud();
-      if (lives.isOver()) finishGame(); else newBoard();
-    };
-    round.later(RN_REVEAL_MS, g.after);
+    finishGame();
   }
 
   function boardCleared() {
@@ -411,7 +383,9 @@
     g.phase = 'over';
     hideToast();
     const hits = g.score;
-    const res = C.buildResult({ gameId: GAME_ID, score: g.score, correct: hits, total: hits + g.errors });   // records via ScoreManager.record
+    // buildResult records via ScoreManager.record; a 0 score must not become a record, so it gets a read-only stub
+    const readOnly = { record: () => ({ best: window.ScoreManager.best(GAME_ID), isNewBest: false, streak: 0 }) };
+    const res = C.buildResult({ gameId: GAME_ID, score: g.score, correct: hits, total: hits + g.errors }, g.score > 0 ? undefined : { scoreManager: readOnly });
     const isNew = res.isNewBest && g.score > 0;
     if (isNew) { SoundFX.success(); TG.haptic('success'); }
     $('resScore').textContent = g.score;
@@ -426,8 +400,8 @@
 
   function startGame() {
     ['ovStart', 'ovPause', 'ovResult'].forEach(id => closeSheet($(id)));
-    lives.reset();
     g.level = 1; g.score = 0; g.errors = 0;
+    g.timeTotal = g.timeLeft = RN_TOTAL_S;
     hideToast();
     renderHud();
     newBoard();
@@ -471,7 +445,6 @@
   /* ── Init ── */
   TG.init();
   TG.backButton(true, () => { location.href = 'index.html'; });
-  buildStatic();
   refresh();
   openSheet($('ovStart'));
 })();
