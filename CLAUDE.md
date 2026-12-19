@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Mind Kids is a Telegram Mini App with 37 brain-training games for children aged 4–12. The whole app is one file, `mind-kids.html` (inline CSS and JS). It has no build step, no dependencies, and no package.json. The only external script is `telegram-web-app.js`. The app also runs in a plain browser: `inTg` is false there, and storage falls back to localStorage. The repo also contains `bot/` (an aiogram Telegram bot, deployed to Hetzner) that opens the mini app, which itself is deployed to Vercel via `vercel.json`.
+Mind Kids is a Telegram Mini App with 37 brain-training games for children aged 4–12. The whole app is one file, `mind-kids.html` (inline CSS and JS). It has no build step, no dependencies, and no package.json. The only external script is `telegram-web-app.js`. The app also runs in a plain browser: `inTg` is false there, and storage falls back to localStorage. The repo also contains `bot/` (an aiogram Telegram bot, deployed to the Contabo VPS) that opens the mini app, which itself is deployed to Vercel via `vercel.json`.
 
 ## Commands
 
@@ -15,7 +15,7 @@ python -m http.server 8765     # serve locally; open http://localhost:8765/mind-
 pip install -r bot/requirements-dev.txt; pytest bot/   # bot tests (local venv: bot/.venv)
 pytest bot/test_bot.py -k stats                          # single test / subset
 powershell -File deploy/deploy.ps1 -StageOnly            # dry run: print what would be shipped, no ssh
-powershell -File deploy/deploy.ps1                       # deploy bot to Hetzner (root@178.104.103.113)
+powershell -File deploy/deploy.ps1                       # deploy bot to the Contabo VPS (root@77.216.200.0)
 ```
 
 The check scripts read `mind-kids.html` as text and `eval` object literals out of it by matching markers such as `const I18N=`, `const AGE_CFG={`, `const COLORS={`, `const SHAPE_N={` and `def({name:{uz:`. If you rename or reshape these, the scripts break.
@@ -85,4 +85,4 @@ Feature work starts from a spec in `docs/specs/` (written in Uzbek, EARS-style r
 - `new-games-integration.md` covers games 31–37 and `AGE_CFG`;
 - `i18n-ru-en.md` covers languages;
 - `round-flow-autoadvance.md` covers round end and voice.
-- `telegram-bot-deploy.md` covers the bot, Vercel and Hetzner deploy.
+- `telegram-bot-deploy.md` covers the bot, Vercel and Contabo deploy.

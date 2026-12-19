@@ -1,4 +1,4 @@
-# Deploys the Mind Kids Telegram bot to Hetzner over SSH.
+# Deploys the Mind Kids Telegram bot to the Contabo VPS over SSH.
 #
 # Windows PowerShell 5.1 compatible: no `&&`, no ternary, no 3-arg Join-Path
 # (that overload does not exist in 5.1). Copies bot/ and deploy/ to a staging
@@ -14,7 +14,7 @@
 #   powershell -File deploy/deploy.ps1 -StageOnly   # build+print the staging tree, no ssh/scp
 
 param(
-    [string]$Server = "root@178.104.103.113",
+    [string]$Server = "root@77.216.200.0",
     [switch]$StageOnly
 )
 
