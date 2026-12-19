@@ -4,6 +4,8 @@ docs/
 scripts/
 .playwright-mcp/
 CLAUDE.md
+AGENTS.md
+.codex/
 .gitattributes
 mind-pro-orbita.html
 MIND Pro/
