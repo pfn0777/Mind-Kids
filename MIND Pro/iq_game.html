@@ -127,7 +127,6 @@
   const GRID_MAX = 6;                                    // n above the last GRID_BY_N step
   const FIRST_NUM = 1;
   const ANSWER_BASE_S = 5;                               // answer time = (ANSWER_BASE_S + n) seconds
-  const MS = 1000;
   const CORRECT_MS = 700;
   const WRONG_MS = 1000;
   const PAUSABLE = ['memorize', 'answer', 'feedback'];
@@ -137,20 +136,20 @@
   C.extend({
     uz: {
       iqName: 'IQ', iqTitle: 'Raqamlar: {n}', iqRotate: 'Telefonni tik tuting', iqTheme: 'Mavzu', iqRestart: 'Qayta boshlash',
-      iqRule: "Katakchalardagi raqamlar joyini eslang. 1 raqamini bosganingizda qolganlari yashirinadi. Keyin 2, 3, 4... tartibida bosing. Vaqt cheklangan.",
-      iqMemo: 'Joylarni eslang, 1 ni bosing', iqNext: 'Keyingisi: {n}', iqWrong: 'Xato! Raqamlar shu yerda', iqGood: 'Barakalla!',
+      iqRule: "Katakchalardagi raqamlar joyini eslang. Vaqt tugagach raqamlar yashirinadi. Keyin 1, 2, 3, 4... tartibida bosing. Vaqt cheklangan.",
+      iqMemo: 'Joylarni eslang', iqNext: 'Keyingisi: {n}', iqWrong: 'Xato! Raqamlar shu yerda', iqGood: 'Barakalla!',
       iqOverLives: 'Jonlar tugadi', iqWinTitle: "G'alaba!", iqOverWin: "Barcha {n} ta raqamni eslab qoldingiz!"
     },
     ru: {
       iqName: 'IQ', iqTitle: 'Цифр: {n}', iqRotate: 'Держите телефон вертикально', iqTheme: 'Тема', iqRestart: 'Начать заново',
-      iqRule: 'Запомните, где стоят цифры. Когда нажмёте 1, остальные скроются. Затем нажимайте 2, 3, 4... по порядку. Время ограничено.',
-      iqMemo: 'Запомните места, нажмите 1', iqNext: 'Дальше: {n}', iqWrong: 'Ошибка! Вот где цифры', iqGood: 'Отлично!',
+      iqRule: 'Запомните, где стоят цифры. Через некоторое время цифры скроются. Затем нажимайте 1, 2, 3, 4... по порядку. Время ограничено.',
+      iqMemo: 'Запомните расположение', iqNext: 'Дальше: {n}', iqWrong: 'Ошибка! Вот где цифры', iqGood: 'Отлично!',
       iqOverLives: 'Жизни закончились', iqWinTitle: 'Победа!', iqOverWin: 'Вы запомнили все {n} цифр!'
     },
     en: {
       iqName: 'IQ', iqTitle: 'Numbers: {n}', iqRotate: 'Hold the phone upright', iqTheme: 'Theme', iqRestart: 'Restart',
-      iqRule: 'Remember where the numbers are. Tap 1 and the rest hide. Then tap 2, 3, 4... in order. Time is limited.',
-      iqMemo: 'Remember the spots, tap 1', iqNext: 'Next: {n}', iqWrong: 'Wrong! Here they were', iqGood: 'Well done!',
+      iqRule: 'Remember where the numbers are. After a short time they hide. Then tap 1, 2, 3, 4... in order. Time is limited.',
+      iqMemo: 'Remember the positions', iqNext: 'Next: {n}', iqWrong: 'Wrong! Here they were', iqGood: 'Well done!',
       iqOverLives: 'Out of lives', iqWinTitle: 'You win!', iqOverWin: 'You remembered all {n} numbers!'
     }
   });
@@ -173,11 +172,17 @@
     return map;
   }
   function answerMs(n) { return (ANSWER_BASE_S + n) * MS; }
+  /* PURE_START (tests extract this block) */
+  const MS = 1000;
+  const IQ_MEMO_BASE_S = 2;                              // memorize time = (IQ_MEMO_BASE_S + IQ_MEMO_PER_N_S * n) seconds
+  const IQ_MEMO_PER_N_S = 0.5;
+  function memoMs(n) { return (IQ_MEMO_BASE_S + IQ_MEMO_PER_N_S * n) * MS; }
+  /* PURE_END */
 
   /* ── State ── */
   const round = C.createRound();
   const lives = C.createLives(LIVES);
-  const g = { phase: 'idle', n: START_N, score: 0, rounds: 0, won: 0, win: false, map: [], next: 0, status: null, answerEnd: 0, answerTotal: 0, remaining: 0, pausedFrom: null, after: null };
+  const g = { phase: 'idle', n: START_N, score: 0, rounds: 0, won: 0, win: false, map: [], next: 0, status: null, answerEnd: 0, answerTotal: 0, memoEnd: 0, memoTotal: 0, remaining: 0, pausedFrom: null, after: null };
 
   const $ = id => document.getElementById(id);
   const board = $('board'), bar = $('bar'), livesEl = $('lives');
@@ -255,10 +260,17 @@
     resetBoard(size);
     g.map = layoutNumbers(g.n, size * size);
     g.map.forEach((v, i) => { if (v) cells[i].innerHTML = numHtml(v); });
-    g.next = FIRST_NUM + 1;
-    setProgress(1, 0);                     // full and still: no memorize timer
+    g.next = FIRST_NUM;
+    g.memoTotal = memoMs(g.n);
     setStatus('iqMemo');
     renderTitle();
+    armMemoTimer(g.memoTotal);
+  }
+
+  function armMemoTimer(ms) {
+    g.memoEnd = Date.now() + ms;
+    runBar(ms / g.memoTotal, ms);
+    round.later(ms, startAnswer);
   }
 
   function armAnswerTimer(ms) {
@@ -267,10 +279,10 @@
     round.later(ms, () => fail(null));
   }
 
-  function startAnswer(i) {
+  function startAnswer() {
     g.phase = 'answer';
+    g.next = FIRST_NUM;
     cells.forEach((_, k) => setCell(k, 'default', ''));
-    setCell(i, 'correct', numHtml(FIRST_NUM));
     TG.haptic('light');
     setStatus('iqNext', { n: g.next });
     g.answerTotal = answerMs(g.n);
@@ -309,7 +321,7 @@
 
   // i = clicked cell index, or null when the answer time ran out
   function fail(i) {
-    if (g.phase !== 'memorize' && g.phase !== 'answer') return;
+    if (g.phase !== 'answer') return;
     g.phase = 'feedback';
     round.next();
     setProgress(0, 0);
@@ -352,6 +364,9 @@
     if (g.phase === 'answer') {
       g.remaining = Math.max(0, g.answerEnd - Date.now());
       setProgress(g.remaining / g.answerTotal, 0);
+    } else if (g.phase === 'memorize') {
+      g.remaining = Math.max(0, g.memoEnd - Date.now());
+      setProgress(g.remaining / g.memoTotal, 0);
     }
     round.next();
     g.phase = 'paused';
@@ -364,13 +379,13 @@
     if (g.pausedFrom === 'answer') {
       if (g.remaining <= 0) { fail(null); return; }
       armAnswerTimer(g.remaining);
+    } else if (g.pausedFrom === 'memorize') {
+      if (g.remaining <= 0) startAnswer(); else armMemoTimer(g.remaining);
     } else if (g.pausedFrom === 'feedback') g.after();
   }
 
   function onCell(i) {
-    if (g.phase === 'memorize') {
-      if (g.map[i] === FIRST_NUM) startAnswer(i); else fail(i);
-    } else if (g.phase === 'answer') {
+    if (g.phase === 'answer') {
       if (cells[i].dataset.state === 'correct') return;      // already opened: ignore double taps
       if (g.map[i] === g.next) pick(i); else fail(i);
     }
