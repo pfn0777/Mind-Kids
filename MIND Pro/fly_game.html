@@ -8,6 +8,7 @@
 <style>
   /* fly_game only: layout glue and the fly/arrow art. Tokens only, no raw colours. */
   .fly-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .mp-screen { grid-template-rows: auto auto auto minmax(0, 1fr); }   /* no action button row */
   /* zone = size container; board is an integer-px square (cells + whole-px lines) near the top, status row centred in the rest */
   .fly-zone { container-type: size; grid-template-rows: auto minmax(0, 1fr); margin-top: var(--s2); --fly-status-h: 3.5rem; }
   .fly-zone .mp-board-wrap { container-type: normal; display: block; }
@@ -116,7 +117,6 @@
     <div class="mp-board-wrap"><div class="mp-board" id="board" style="--cols:5"></div></div>
     <p class="fly-status" id="status" aria-live="polite"></p>
   </div>
-  <button class="mp-btn" id="actionBtn" type="button" data-i18n="start"></button>
 </div>
 
 <!-- start -->
@@ -200,6 +200,7 @@
   const CORRECT_MS = 700;
   const WRONG_MS = 1200;
   const TOAST_MS = 1200;
+  const FLY_AUTO_MS = 1000;         // pause with the fly in the centre before arrows start by themselves
   const MS = 1000;
   const ARROW_BASE_DEG = 90;        // #i-arrow points right; DIRS rot 0 = up
   const PAUSABLE = ['ready', 'show', 'answer', 'feedback'];
@@ -268,7 +269,7 @@
   const g = { phase: 'idle', titleKey: 'flyName', score: 0, rounds: 0, steps: [], target: 0, answerEnd: 0, answerTotal: 0, pausedFrom: null, after: null, stepNo: 0 };
 
   const $ = id => document.getElementById(id);
-  const board = $('board'), bar = $('bar'), actionBtn = $('actionBtn'), livesEl = $('lives');
+  const board = $('board'), bar = $('bar'), livesEl = $('lives');
   let cells = [], hearts = [];
 
   const SEGS = {
@@ -376,7 +377,7 @@
     resetBoard(true);
     setProgress(0, 0);
     setTitle('flyName');
-    actionBtn.disabled = false;
+    round.later(FLY_AUTO_MS, runArrows);
   }
 
   function prepareRound() {
@@ -391,7 +392,6 @@
     g.phase = 'show';
     g.stepNo = 0;
     setTitle('flyWatch');
-    actionBtn.disabled = true;
     const showMs = FLY_SPEED_MS[cfg.diff];
     const stepMs = showMs + Math.min(BLANK_MAX_MS, Math.floor(showMs * BLANK_RATIO));
     const n = g.steps.length;
@@ -496,7 +496,7 @@
     } else if (g.pausedFrom === 'feedback') {
       g.phase = 'feedback';
       g.after();
-    } else renderReady();   // ready or show: same steps, back to "Start" with the fly in the middle
+    } else renderReady();   // ready or show: same steps, fly in the middle, arrows auto-start again
   }
 
   function onCell(i) { if (g.phase === 'answer') endRound(i); }
@@ -519,7 +519,6 @@
       renderHud();
     }
   });
-  actionBtn.addEventListener('click', runArrows);
   $('startBtn').addEventListener('click', startGame);
   $('againBtn').addEventListener('click', startGame);
   $('restartBtn').addEventListener('click', startGame);
@@ -534,7 +533,6 @@
   TG.backButton(true, () => { location.href = 'index.html'; });
   buildStatic();
   resetBoard(true);
-  actionBtn.disabled = true;
   refresh();
   openSheet($('ovStart'));
 })();
