@@ -906,6 +906,7 @@ $('#openParent').onclick=openParent;$('#openParent2').onclick=openParent;$('#pcl
 /* ================= Wiring ================= */
 function backBtn(){if(!ver('6.1'))return;try{($('#game').classList.contains('show')||$('#parent').classList.contains('show'))?tg.BackButton.show():tg.BackButton.hide()}catch(e){}}
 function onBack(){if($('#game').classList.contains('show'))closeGame();else if($('#parent').classList.contains('show'))closeParent()}
+window.onAndroidBack=function(){var g=document.getElementById('game');if(g&&g.classList.contains('show')){closeGame();return true}return false};/* Android shell back contract */
 $('#gclose').onclick=closeGame;$('#speak').onclick=()=>Voice.say(S.say,curLang());
 function setSnd(on){Snd.on=on;try{localStorage.setItem('mk_snd',on?'1':'0')}catch(e){}$('#snd').textContent=$('#sndHome').textContent=on?'🔈':'🔇';if(!on)try{speechSynthesis.cancel()}catch(e){}}
 $('#snd').onclick=$('#sndHome').onclick=()=>setSnd(!Snd.on);
