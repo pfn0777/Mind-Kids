@@ -56,6 +56,7 @@ class Settings:
     admin_id: int
     welcome_photo: Path = HERE / DEFAULT_WELCOME_PHOTO
     db_path: Path = HERE / DEFAULT_DB_PATH
+    pro_webapp_url: str = ""
 
 
 def load_settings() -> Settings:
@@ -74,6 +75,10 @@ def load_settings() -> Settings:
     url = require("WEBAPP_URL")
     if not url.startswith("https://"):
         raise ConfigError("WEBAPP_URL must be an https:// URL — Telegram rejects anything else")
+
+    pro_url = os.environ.get("PRO_WEBAPP_URL", "").strip()
+    if pro_url and not pro_url.startswith("https://"):
+        raise ConfigError("PRO_WEBAPP_URL must be an https:// URL — Telegram rejects anything else")
 
     try:
         admin_id = int(require("ADMIN_ID"))
@@ -100,6 +105,7 @@ def load_settings() -> Settings:
         admin_id=admin_id,
         welcome_photo=photo,
         db_path=db_path,
+        pro_webapp_url=pro_url,
     )
 
 
@@ -114,6 +120,7 @@ TEXTS = {
             "Boshlash uchun quyidagi tugmani bosing 👇"
         ),
         "open": "🧠 O'yinlarni ochish",
+        "open_pro": "🚀 MIND Pro",
         "menu_button": "O'yinlarni ochish",
         "fallback": "Mind Kids o'yinlarini ochish uchun quyidagi tugmani bosing.",
         "stats": (
@@ -132,12 +139,13 @@ def is_admin(user: User | None, admin_id: int) -> bool:
     return user is not None and user.id == admin_id
 
 
-def open_app_keyboard(webapp_url: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text=TEXTS[LANG]["open"], web_app=WebAppInfo(url=webapp_url))]
-        ]
-    )
+def open_app_keyboard(webapp_url: str, pro_url: str = "") -> InlineKeyboardMarkup:
+    rows = [[InlineKeyboardButton(text=TEXTS[LANG]["open"], web_app=WebAppInfo(url=webapp_url))]]
+    if pro_url:
+        rows.append(
+            [InlineKeyboardButton(text=TEXTS[LANG]["open_pro"], web_app=WebAppInfo(url=pro_url))]
+        )
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 class WelcomePhoto:
@@ -196,7 +204,7 @@ def build_dispatcher(settings: Settings) -> Dispatcher:
         else:
             logger.warning("/start with no sender; skipping DB upsert")
 
-        markup = open_app_keyboard(settings.webapp_url)
+        markup = open_app_keyboard(settings.webapp_url, settings.pro_webapp_url)
         caption = TEXTS[LANG]["welcome"]
 
         # The button rides on the photo. If the photo cannot be sent, the
@@ -222,7 +230,8 @@ def build_dispatcher(settings: Settings) -> Dispatcher:
     # command exists, so this is a plain fallback, not an "access denied".
     @dp.message()
     async def on_anything_else(message: Message) -> None:
-        await message.answer(TEXTS[LANG]["fallback"], reply_markup=open_app_keyboard(settings.webapp_url))
+        await message.answer(TEXTS[LANG]["fallback"], reply_markup=open_app_keyboard(settings.webapp_url, settings.pro_webapp_url),
+        )
 
     return dp
 
