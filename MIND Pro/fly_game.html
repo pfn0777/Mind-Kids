@@ -11,13 +11,13 @@
   /* zone = size container; board is an integer-px square (cells + whole-px lines) near the top, status row centred in the rest */
   .fly-zone { container-type: size; grid-template-rows: auto minmax(0, 1fr); margin-top: var(--s2); --fly-status-h: 3.5rem; }
   .fly-zone .mp-board-wrap { container-type: normal; display: block; }
-  .fly-zone .mp-board { width: min(100cqw, calc(100cqh - var(--fly-status-h) - var(--s4))); justify-self: center; }
+  .fly-zone .mp-board { width: min(100cqw, calc(100cqh - var(--fly-status-h) - var(--s4))); margin-inline: auto; }
   @supports (width: round(down, 10px, 3px)) {
     .fly-zone .mp-board {
       --fly-line: round(var(--line-w), 1px);
       --fly-pad: calc((var(--cols) + 1) * var(--fly-line));
       gap: var(--fly-line); padding: var(--fly-line);
-      justify-self: start;
+      margin-inline: auto;
       width: calc(round(down, min(100cqw, 100cqh - var(--fly-status-h) - var(--s4)) - var(--fly-pad), var(--cols) * 1px) + var(--fly-pad));
     }
   }
@@ -44,6 +44,12 @@
   .fly-wing { fill: var(--surface); fill-opacity: .6; stroke: var(--line); stroke-width: 1.2; stroke-linejoin: round; }
   .fly-vein { fill: none; stroke: var(--line); stroke-width: .9; stroke-linecap: round; }
   .fly-facet { fill: var(--ink); opacity: .35; }
+  /* short screens (360x640): tighter sheet rhythm so start/result fit without inner scroll */
+  @media (max-height: 680px) {
+    .mp-sheet { padding-top: var(--s4); gap: var(--s3); }
+    .mp-sheet__block { padding-block: var(--s2); gap: var(--s2); }
+    .fly-opt { gap: var(--s1); }
+  }
 </style>
 </head>
 <body class="mp-no-scroll">
@@ -123,7 +129,7 @@
       <div class="fly-opt"><span data-i18n="flySteps"></span><div class="mp-seg" role="group" data-seg="steps"></div></div>
       <div class="mp-sheet__row"><span data-i18n="language"></span><div class="mp-seg" role="group" data-lang-seg></div></div>
     </div>
-    <div class="mp-actions"><button class="mp-btn" id="startBtn" type="button" data-i18n="play"></button></div>
+    <div class="mp-actions"><button class="mp-btn" id="startBtn" type="button" data-i18n="play"></button><a class="mp-btn mp-btn--ghost" href="index.html" data-i18n="menu"></a></div>
   </div>
 </div>
 
@@ -137,6 +143,7 @@
     <div class="mp-actions">
       <button class="mp-btn" id="resumeBtn" type="button" data-i18n="resume"></button>
       <button class="mp-btn mp-btn--ghost" id="restartBtn" type="button" data-i18n="flyRestart"></button>
+      <a class="mp-btn mp-btn--ghost" href="index.html" data-i18n="menu"></a>
     </div>
   </div>
 </div>
@@ -155,7 +162,7 @@
       <div class="fly-opt"><span data-i18n="flyDiff"></span><div class="mp-seg" role="group" data-seg="diff"></div></div>
       <div class="fly-opt"><span data-i18n="flySteps"></span><div class="mp-seg" role="group" data-seg="steps"></div></div>
     </div>
-    <div class="mp-actions"><button class="mp-btn" id="againBtn" type="button" data-i18n="playAgain"></button></div>
+    <div class="mp-actions"><button class="mp-btn" id="againBtn" type="button" data-i18n="playAgain"></button><a class="mp-btn mp-btn--ghost" href="index.html" data-i18n="menu"></a></div>
   </div>
 </div>
 
