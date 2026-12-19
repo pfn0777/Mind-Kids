@@ -9,9 +9,12 @@
   /* menu only: scrollable list of wide cards. Tokens only, no raw colours. */
   .menu-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
   .menu-screen { height: auto; min-height: 100dvh; overflow: visible; }
-  .menu-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: var(--touch); }
-  .menu-title { margin: 0; font: var(--t-title); color: var(--ink); }
-  .menu-tools { display: flex; align-items: center; gap: var(--s2); }
+  .menu-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--touch); }
+  .menu-title { margin: 0; font: var(--t-title); color: var(--ink); white-space: nowrap; flex-shrink: 0; }
+  .menu-tools { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
+  .menu-tools .mp-seg { gap: 0; }
+  .menu-tools .mp-seg button { padding: 0 var(--s2); }
+  @media (max-width: 359px) { .menu-title { font-size: 1.125rem; } }
   .menu-streak { margin: 0; font: var(--t-label); color: var(--accent-text); }
   .menu-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
   .menu-card {
