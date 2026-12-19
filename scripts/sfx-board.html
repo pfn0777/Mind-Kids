@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbita SFX board</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#070a18;--card:#10162b;--line:#273154;--txt:#f4f7ff;--muted:#9aa7c7;--ok:#3ddc84;--bad:#ff5d73;--blue:#3e91ff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:760px;margin:0 auto;padding:0 14px 40px;overflow-wrap:anywhere}
+h1{font-size:20px;margin:14px 0 2px}
+h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 6px}
+.bar{position:sticky;top:0;z-index:2;background:#070a18f2;border-bottom:1px solid var(--line);padding:10px 0}
+.bar label{display:flex;align-items:center;gap:10px;font-weight:800}
+.bar input{flex:1;min-width:0;height:32px}
+#last{margin-top:6px;min-height:22px;font-size:14px;font-weight:800;color:var(--muted)}
+#last.ok{color:var(--ok)}#last.blocked{color:var(--bad)}
+#err{border:1px solid var(--bad);background:#2c1220;border-radius:12px;padding:12px 14px;margin:14px 0;color:#ffd2d9}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+.item{min-width:0}
+button{font:inherit;color:inherit;width:100%;min-height:56px;border-radius:14px;border:1px solid #313b5c;background:#151d35;font-weight:900;cursor:pointer;touch-action:manipulation}
+button:active{background:#26346a}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Orbita SFX board</h1>
+<p class="sub">Dev page: recipes are read live from ../mind-pro-orbita.html. Nothing here touches saved settings.</p>
+<div id="err" role="alert" hidden></div>
+<div class="bar"><label>Master <input id="mst" type="range" min="0" max="1" step="0.01" aria-label="Master volume"><output id="mv"></output></label><div id="last" aria-live="polite">Press a button to play it.</div></div>
+<div id="board"></div>
+<script>
+const GROUPS=[['Neytral (S1)',['codeTick','key','click','cd','lock']],['Parvoz',['orbPos','orbNeg','ast','hit','wrong','rule','go','over','gate']],['Natija',['ok','bad','sector','flightEnd','win','record']],['UI',['pause','resume']]];
+const $=id=>document.getElementById(id),MS=1000,ARROW='→';
+function fail(msg,e){console.warn('sfx-board',msg,e||'');const el=$('err');el.textContent=msg+(e?' ('+(e.message||e)+')':'');el.hidden=false}
+const to=(a,b)=>a+(b?ARROW+b:'');
+const fmt=n=>(n.type||'sine')+' '+to(n.f,n.to)+' Hz '+Math.round(n.d*MS)+' ms vol '+n.vol+(n.at?' @'+Math.round(n.at*MS):'')+(n.det?' det '+n.det:'')+(n.lp?' lp '+to(n.lp,n.lpTo):'')+(n.q?' q '+n.q:'');
+function recipe(e){
+ const same=e.n.length>1&&['type','d','vol','det','lp','lpTo','q','to'].every(k=>e.n.every(n=>n[k]===e.n[0][k]));
+ const parts=same?[fmt(Object.assign({},e.n[0],{f:e.n.map(n=>n.f).join('/'),at:0}))+' step '+Math.round(((e.n[1].at||0)-(e.n[0].at||0))*MS)+' ms']:e.n.map(fmt),z=e.noise;
+ if(z)parts.push('noise '+(z.type||'lowpass')+' '+to(z.lp,z.lpTo)+' Hz'+(z.q?' q '+z.q:'')+' '+Math.round(z.d*MS)+' ms vol '+z.vol);
+ return parts.join(' + ')+(e.fx?' | echo':'')+(e.ui?' | ui (plays while paused)':'');
+}
+function init(X){
+ const {Snd,SFX,CFG}=X;Snd.on=true;Snd.log=[];window.board=X;
+ const vol=()=>{$('mv').textContent=(+$('mst').value).toFixed(2);if(Snd.mg)Snd.mg.gain.value=+$('mst').value};
+ $('mst').value=CFG.audio.master;$('mst').addEventListener('input',vol);vol();
+ const play=async id=>{
+  try{Snd.unlock();if(Snd.ctx&&Snd.ctx.state!=='running')await Snd.ctx.resume();vol()}catch(e){console.warn('sfx-board resume',e)}
+  Snd.play(id);const r=Snd.log[Snd.log.length-1],el=$('last');
+  el.textContent=r.id+(r.ok?': ok':': blocked ('+r.why+')');el.className=r.ok?'ok':'blocked';
+ };
+ const listed=[].concat(...GROUPS.map(g=>g[1])),rest=Object.keys(SFX).filter(k=>!listed.includes(k));
+ GROUPS.concat(rest.length?[['Boshqa',rest]]:[]).forEach(([name,ids])=>{
+  const h=document.createElement('h2'),g=document.createElement('div');h.textContent=name;g.className='grid';
+  ids.filter(id=>SFX[id]||console.warn('sfx-board: unknown id',id)).forEach(id=>{
+   const it=document.createElement('div'),b=document.createElement('button'),s=document.createElement('small');
+   it.className='item';b.type='button';b.textContent=id;b.dataset.id=id;s.textContent=recipe(SFX[id]);b.addEventListener('click',()=>play(id));
+   it.append(b,s);g.append(it);
+  });
+  $('board').append(h,g);
+ });
+}
+fetch('../mind-pro-orbita.html').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(src=>{
+ const cfg=src.match(/^const CFG=.*;$/m),a=src.indexOf('/* ================= ovoz ================= */'),b=src.indexOf('/* ================= signal qoidalari');
+ if(!cfg||a<0||b<a)throw new Error('markers not found: const CFG= line, ovoz banner, signal qoidalari banner');
+ init(new Function(cfg[0]+'\n'+src.slice(a,b)+'\n;return{Snd,SFX,CFG}')());
+}).catch(e=>fail('Could not load or evaluate ../mind-pro-orbita.html. Serve the repo root (python -m http.server 8765) and open /scripts/sfx-board.html.',e));
+</script>
+</body>
+</html>

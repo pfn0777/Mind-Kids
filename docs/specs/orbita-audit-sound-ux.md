@@ -124,6 +124,43 @@ Dvigatel: Web Audio sintezi, tashqi fayl yo'q (bitta-fayl ruhi saqlanadi). `mind
 
 **2a — qabul mezonlari:** 11 (a)–(e) quyidagicha aniqlashtiriladi: (a) gesturedan oldin `Snd.ctx===null`, `play` → `why:'gesture'`, real tugun 0; birinchi tapdan keyin `running`. (b) kod uzunligi 3 va 6 da `codeTick` soni = uzunlik, hammasi bir xil; ≥5 signal paydo bo'lishida log'da yozuv yo'q; `collect` `+1,+9,−1,−6` → `orbPos,orbPos,orbNeg,orbNeg`; padlardagi barcha tugmalar `key`. (c) mute → `mpro_orbita_snd==='0'`, `aria-pressed="false"`, qisqartirilgan (`CFG.flight=5`) missiya oxirigacha o'ynaladi, real tugun soni o'zgarmaydi, qayta yuklashda saqlanadi; localStorage bloklangan bo'lsa standart yoqilgan + `console.warn`. (d) hidden → `suspended`, visible → `running`. (e) konsolda xato yo'q. Qo'shimcha: pauzada `codeTick/orb*` → `paused`, `click/pause/resume` o'tadi; ikkala tugma ≥44×44 (320 va 360 kenglikda), gorizontal scroll yo'q; Faza 1 mezonlari 1–3 regressiyasiz; 16-band.
 
+### Faza 2b bo'linishi (foydalanuvchi qarori, 2026-10-05)
+2a mexanikasi telefonda ishladi, lekin tovushlar "oddiy pip", action hissi yo'q. 2a alohida commit qilindi (rollback nuqtasi). 2b ikkiga bo'linadi:
+- **2b-1 (hozirgi):** dvigatel kengaytmasi + "action" retseptlar + `scripts/sfx-board.html`. **O'yinga hech narsa ulanmaydi** (`Snd.play` chaqiruv joylari o'zgarmaydi).
+- **2b-2 (keyin, retseptlar quloq bilan tasdiqlangach):** S2 qolgan hodisalarini ulash + S5 haptic.
+
+**2b-1 — dvigatel kengaytmasi** (hammasi `CFG.audio`/`SFX` orqali, magic number yo'q):
+- `CFG.audio.echo={time:.18,fb:.3,mix:.25}`, `CFG.audio.detMax=50` (cents).
+- Nota: `det` (cents) → ikki oscillator, `detune` ±det/2, har biri vol/2; `lp`/`lpTo`/`q` → osc va gain orasida lowpass `BiquadFilter`, `lpTo` bo'lsa exponential sweep.
+- Shovqin: `type` ∈ lowpass|bandpass|highpass (standart lowpass), `lp` — filtr chastotasi (bandpass'da markaz), `lpTo` sweep, `q`.
+- Bitta global echo bus (unlock'da bir marta): `send` Gain → `DelayNode(time)` ⇄ feedback Gain(`fb`) → wet Gain(`mix`) → master. `SFX` yozuvida `fx:1` bo'lsa tovush `send` ga ham yuboriladi.
+- Polifoniya guruh bo'yicha (echo dumi hisoblanmaydi), throttle o'zgarmaydi, `play(id)` faqat ID oladi.
+
+**2b-1 — retseptlar** (boshlang'ich qiymatlar, sfx-board'da sozlanadi):
+| ID | Retsept |
+|---|---|
+| `ast` | noise lowpass 2000→200 Hz, q 1, 350 ms, .30 + sine 120→40 Hz 300 ms .35 ("boom"). **Balandligi boshqalardan ancha yuqori — sfx-board'da birinchi sozlanadi** |
+| `go` | noise bandpass 400→3000 Hz, q 2, 450 ms, .22 ("vuush") + saw 110→440, lp 1200, 400 ms, .08 |
+| `gate` | saw 523/659/784/1046, qadam 60 ms, har biri 120 ms, det 12, lp 3000, .07, `fx:1` (power-up) |
+| `over` | saw 400→60, lp 3000→200, 400 ms, .12 (power-down) |
+| `hit` | square 1200→600, lp 4000, 90 ms, .07 ("lazer") |
+| `wrong` | saw 110, det 15, lp 500, q 4, 200 ms, .14 (past buzz) |
+| `rule` | square 880 (120 ms) → 660 (160 ms), lp 2000, .06 (ikki tonli filtrlangan signal) |
+| `ok` / `bad` / `sector` | action uslubida qayta ishlanadi (javobdan keyin chalinadi — o'lchovga ta'siri yo'q): `ok` — yorqin ikki nota yuqoriga, det, qisqa `fx`; `bad` — past filtrlangan pasayuvchi buzz; `sector` — qisqa arpedjio + `fx` |
+| `win` | 523/659/784/1046/1318 arpedjio, det 8, .12, `fx:1` |
+| `record` | triangle 1046→1568 va 1318→1976 yaltirash, `fx:1` |
+| `flightEnd` | saw 392/494/587/784, lp 2500, det 8, `fx:1` |
+| `orbPos` / `orbNeg` | triangle 880→1320, 60 ms, .07 / triangle 440→300, 70 ms, .07 — yorqinroq, qisqa, yumshoq; faqat ishoraga bog'liq |
+| O'ZGARMAYDI | `codeTick`, `key`, `click` (S1, neytral); `cd` (sodda qisqa "tik", action faqat `go` da); `pause`, `resume`, `lock` |
+
+**2b-1 — `scripts/check-orbita-audio.js`:** soxta kontekstga `createDelay`, `detune`, `Q`. Validatsiya: `det` 0..`detMax`; `lp/lpTo/q` > 0; noise `type` ruxsat etilgan uchtadan; `fx` faqat 1; `echo.fb<.9`; `mix` 0..1; `time` `DelayNode` maksimumidan kichik. Dvigatel: `det` → 2 oscillator; `lp` → filtr; `fx:1` → `send` ga ulanadi, `fx`siz — ulanmaydi; echo bus bir marta; polifoniya/throttle `det`/`fx` bilan o'zgarmaydi. S1 qo'riqchisi: `codeTick`, `key`, `click`, `cd` retseptlari aniq qiymatlariga solishtiriladi. sfx-board markerlari (`const CFG=`, `ovoz` va `signal qoidalari` bannerlari) HTML'da bor. `Snd.play` chaqiruv joylari soni 2a dagidek.
+
+**2b-1 — `scripts/sfx-board.html`** (prod faylga kod qo'shilmaydi; `scripts/` `.vercelignore` da): `fetch('../mind-pro-orbita.html')` → `const CFG=…;` qatori va `ovoz`…`signal qoidalari` oralig'i `new Function` bilan baholanadi. `Snd.on=true` (setOn emas — `mpro_orbita_snd` o'zgarmaydi). Har ID uchun ≥56 px tugma, guruhlar: Neytral (S1), Parvoz, Darvoza, Natija, UI; tugma ostida retsept qisqa matnda; master volume slider (`Snd.mg.gain`, 0–1); oxirgi natija (`ok`/`why`). 320–360 kenglikda gorizontal scroll yo'q, emoji yo'q. Telefonda: `http://<IP>:8765/scripts/sfx-board.html`.
+
+**2b-1 — qabul:** 4 ta check skripti OK; mutatsiyalar ushlanadi (`fb=.95`, `codeTick` ga `fx:1`, `send` ulanishini olib tashlash); sfx-board 360 va 320 da ochiladi, 22 ta tugma `ok`, konsolda xato yo'q; o'yin regressiyasiz (2a brauzer tekshiruvlari); `det` bor tovushda oscillator soni ikki baravar.
+
+**2b-2 — eslatma (qaror tasdiqlangan):** `play(id,step)` QILINMAYDI, "play faqat ID" qoidasi saqlanadi. Hit ketma-ketligi: `SFX` da `hit0..hit5` bitta asos retseptdan (har pog'ona +1 yarim ton) generatsiya qilinadi, `const HIT_IDS=[...]`, chaqiruv `Snd.play(HIT_IDS[k])` (`k=Math.min(hitStreak,5)`). `check-orbita-audio` literal bo'lmagan argument sifatida faqat shu naqshga ruxsat beradi.
+
 ### Faza 3 — Effektlar
 Byudjet: bir vaqtda ko'rinadigan asosiy effekt ≤2; zarrachalar ≤120; `shadowBlur` faqat kemada; dt chegarasi 50 ms saqlanadi.
 - **E1 Urilish:** silkinishga qo'shimcha sahnada qizil chekka vinyetka (alpha ≤.35, ≤200 ms), kemada halqa.
