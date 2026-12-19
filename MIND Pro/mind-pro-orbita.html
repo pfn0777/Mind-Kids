@@ -26,7 +26,8 @@ button:disabled{opacity:.4;cursor:default}
 .secondary{background:var(--surface-2);border:1px solid var(--line)}
 .primary:active,.secondary:active{transform:scale(.97)}
 .big{padding:16px 30px;font-size:17px}
-.kbd{display:inline-block;font-size:12px;font-weight:800;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:middle;line-height:16px}
+.menuLink{display:inline-flex;align-items:center;justify-content:center;margin-top:12px;font-size:15px;color:var(--ink);text-decoration:none}
+.kbd{display:inline-block;font-size:14px;font-weight:800;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:middle;line-height:16px}
 @media(hover:none){.kbd,.kbHint{display:none!important}}
 
 /* ---------- HOME ---------- */
@@ -92,7 +93,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(2
 .erow b{font-size:17px}
 .ebar{height:5px;background:var(--track);border-radius:var(--r-pill);overflow:hidden;margin-top:4px}
 .ebar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
-.codeLock{background:var(--surface);border:1px solid var(--track);border-radius:var(--r-md);padding:2px 12px;font-size:12px;line-height:1.2;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:74px}
+.codeLock{background:var(--surface);border:1px solid var(--track);border-radius:var(--r-md);padding:2px 12px;font-size:14px;line-height:1.2;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:74px}
 .codeLock b{font-size:15px;color:var(--sig-gold)}
 .sigPanel{flex:none;margin:0 10px 8px;display:flex;align-items:center;gap:8px;background:var(--surface-2);border:2px solid var(--track);border-radius:var(--r-md);padding:3px 4px 3px 12px;min-height:56px;transition:border-color .12s,background .12s}
 .sigPanel.ok{border-color:var(--ok);background:var(--ok-soft)}.sigPanel.bad{border-color:var(--bad);background:var(--bad-soft)}.sigPanel.miss{border-color:var(--sig-orange)}
@@ -129,7 +130,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(2
 .rotateLayer h2{margin:0 0 6px}
 @media (orientation:landscape) and (max-height:520px) and (pointer:coarse){.rotateLayer{display:grid}}
 .gIcon{font-size:44px;line-height:1.1}
-.sect{font-size:12px;font-weight:900;letter-spacing:1.5px;color:var(--accent-text)}
+.sect{font-size:14px;font-weight:900;letter-spacing:1.5px;color:var(--accent-text)}
 .ov h2{margin:6px 0 4px;font-size:22px}
 .codeShow{height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .cs{font-size:88px;line-height:1;color:var(--sig-gold)}
@@ -170,6 +171,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(2
 .tipBox{margin:14px auto 0;max-width:520px;text-align:left;padding:12px 14px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--track)}
 .tipBox p{margin:6px 0 0;font-size:14px;color:var(--ink);line-height:1.6}
 .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+@media(max-height:640px){.gIcon{display:none}.fbk{min-height:28px;margin-top:6px}.series{margin:6px 0}.pad button{min-height:48px}.bigScore{font-size:40px}.rows div{padding:6px 2px}}
 @media(max-width:520px){.barrow{grid-template-columns:104px 1fr 34px 30px}.lvls{grid-template-columns:repeat(5,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
 </style>
@@ -186,6 +188,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(2
    <div class="skills" id="skillChips"></div>
    <button class="primary big" id="startBtn">🚀 Missiyani boshlash</button>
    <div class="mini">3 sektor · ~5 daqiqa · har bir ko‘nikma bo‘yicha qiyinlik alohida moslashadi</div>
+   <a class="secondary menuLink" id="menuLink" href="index.html">← Menyu</a>
   </div>
   <div class="stats3"><div class="stat"><b id="stM">0</b><small>missiya</small></div><div class="stat"><b id="stB">0</b><small>rekord ball</small></div><div class="stat"><b id="stS">0</b><small>kun ketma-ket</small></div></div>
   <div class="panel"><h3>📊 Ko‘nikma profili</h3><div id="bars"></div><p class="mini" style="margin:8px 0 0">Oxirgi 5 missiya o‘rtachasi (0–100), joriy qiyinlik darajangizga nisbatan. Bu IQ yoki tibbiy ko‘rsatkich emas.</p></div>
@@ -251,7 +254,7 @@ function later(fn,ms){const t=seqTok;setTimeout(()=>{if(t===seqTok)fn()},ms)}
 function tg(){try{const w=window.Telegram&&window.Telegram.WebApp;return w&&w.initData?w:null}catch(e){return null}}
 function haptic(t){const w=tg();if(!w||!w.HapticFeedback)return;try{if(t==='error'||t==='success'||t==='warning')w.HapticFeedback.notificationOccurred(t);else w.HapticFeedback.impactOccurred(t)}catch(e){}}
 function ask(msg,cb){const w=tg();if(w&&w.showConfirm){try{w.showConfirm(msg,ok=>{if(ok)cb()});return}catch(e){}}if(window.confirm(msg))cb()}
-window.addEventListener('load',()=>{const w=tg();if(!w)return;try{w.ready();w.expand();const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(w.setHeaderColor)w.setHeaderColor(bg);if(w.setBackgroundColor)w.setBackgroundColor(bg);if(w.disableVerticalSwipes)w.disableVerticalSwipes();w.BackButton.onClick(onBack)}catch(e){}});
+window.addEventListener('load',()=>{const w=tg();if(!w)return;try{w.ready();w.expand();const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(w.setHeaderColor)w.setHeaderColor(bg);if(w.setBackgroundColor)w.setBackgroundColor(bg);if(w.disableVerticalSwipes)w.disableVerticalSwipes();w.BackButton.onClick(onBack);w.BackButton.show()}catch(e){}});
 
 /* ================= sozlamalar ================= */
 const CFG={sectors:3,flight:50,hideSumLvl:5,audio:{master:.6,maxVoices:6,throttleMs:60,logMax:200,atk:.01,floor:.001,tail:.05,noiseSec:1,detMax:50,delayMax:1,echo:{time:.18,fb:.3,mix:.25}}};
@@ -421,14 +424,14 @@ const cv=$('cv'),ctx=cv.getContext('2d');
 const input={bL:false,bR:false,kL:false,kR:false};
 let dragId=null;
 const shipR=()=>15*U;
-const shipY=()=>H-44*U-16;
+const shipY=()=>H-44*U-16;const U_MIN=.75;
 
 /* ================= kanvas ================= */
 function resize(){
  const r=$('stage').getBoundingClientRect();if(r.width<10||r.height<10)return;
  W=r.width;H=r.height;dpr=Math.min(2.5,window.devicePixelRatio||1);
  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
- U=Math.min(W,H*.8)/400;
+ U=Math.max(Math.min(W,H*.8)/400,Math.min(U_MIN,W/400));
  stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,z:.2+Math.random()*.8,r:Math.random()<.15?2:1}));
  if(F)F.ship.x=clamp(F.ship.x,shipR(),W-shipR());
 }
@@ -531,10 +534,11 @@ function briefing(){
  const step=()=>{
   if(paused)return;
   if(tok!==seqTok)return;
-  if(k<len){$('codeShow').innerHTML='<span class="cs">'+CODE_SYMS[code[k]]+'</span><small>'+(k+1)+' / '+len+'</small>';k++;Snd.play('codeTick');
-   setTimeout(()=>{if(tok!==seqTok)return;$('codeShow').innerHTML='<span class="cs dim">·</span><small>&nbsp;</small>';setTimeout(step,230)},900);return}
+  const cs=$('codeShow');if(!cs)return;
+  if(k<len){cs.innerHTML='<span class="cs">'+CODE_SYMS[code[k]]+'</span><small>'+(k+1)+' / '+len+'</small>';k++;Snd.play('codeTick');
+   setTimeout(()=>{if(tok!==seqTok)return;const c2=$('codeShow');if(!c2)return;c2.innerHTML='<span class="cs dim">·</span><small>&nbsp;</small>';setTimeout(step,230)},900);return}
   M.codeShown=true;Snd.play('lock');
-  $('codeShow').innerHTML='<span class="cs lock">🔒</span><small>Kod yashirildi — xotirangizda saqlang</small>';
+  cs.innerHTML='<span class="cs lock">🔒</span><small>Kod yashirildi — xotirangizda saqlang</small>';
   const Lm=data.levels.math,first=data.missions===0&&M.sector===1;
   $('briefNext').innerHTML=
    '<div class="rulePrev"><div class="mini">📡 Signal qoidasi</div><div class="rp">'+M.cur.rule.text+'</div></div>'+
@@ -733,7 +737,7 @@ function quitMission(){
  seqTok++;state='home';paused=false;cancelAnimationFrame(raf);F=null;M=null;G=null;onKey=null;dragId=null;
  input.bL=input.bR=input.kL=input.kR=false;
  $('pauseLayer').hidden=true;ovHide();$('game').classList.remove('flying');$('game').hidden=true;$('home').hidden=false;document.body.classList.remove('lock');
- const w=tg();if(w&&w.BackButton){try{w.BackButton.hide()}catch(e){}}
+ const w=tg();if(w&&w.BackButton){try{w.BackButton.show()}catch(e){}}
  if(w&&typeof w.unlockOrientation==='function'){try{w.unlockOrientation()}catch(e){console.warn('unlockOrientation',e)}}
  renderHome();window.scrollTo(0,0);
 }
@@ -750,7 +754,7 @@ const landGuard=()=>{if(LAND.matches&&canPause()&&!paused)pause(false)};
 if(LAND.addEventListener)LAND.addEventListener('change',landGuard);else LAND.addListener(landGuard);
 function resume(){if(!paused||LAND.matches)return;paused=false;Snd.play('resume');$('pauseLayer').hidden=true;showMenu(false);lastReal=performance.now();if(state==='brief'&&M&&!M.codeShown)briefing()}
 /* orqaga: Telegram BackButton, Android/brauzer orqaga, Esc */
-function onBack(){if(state==='home')return;if(!paused)return pause(false);if(!$('pConfirm').hidden)return showMenu(false);resume()}
+function onBack(){if(state==='home'){location.href=MENU_URL;return}if(!paused)return pause(false);if(!$('pConfirm').hidden)return showMenu(false);resume()}
 window.addEventListener('popstate',()=>{if(state==='home'||$('game').hidden)return;try{history.pushState({orbita:1},'')}catch(e){}onBack()});
 document.addEventListener('visibilitychange',()=>{Snd.vis(document.hidden);if(document.hidden)pause()});
 window.addEventListener('blur',()=>{if(state==='flight')pause()});

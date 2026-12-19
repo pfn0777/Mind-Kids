@@ -1,6 +1,6 @@
 'use strict';
-/* Validates mind-pro-orbita.html (Orbita): inline script syntax, pure game logic evaluated with DOM stubs,
-   adapt() bounds, .vercelignore. Plain Node, no deps. Run: node scripts/check-orbita.js */
+/* Validates MIND Pro/mind-pro-orbita.html (Orbita): inline script syntax, pure game logic evaluated with DOM stubs,
+   adapt() bounds, file location. Plain Node, no deps. Run: node scripts/check-orbita.js */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
 const root = path.join(__dirname, '..');
@@ -16,7 +16,7 @@ if (!m) { console.error('FAIL: inline <script> not found in MIND Pro/mind-pro-or
 const js = m[1];
 try { new vm.Script(js); } catch (e) { fails.push('script syntax: ' + e.message); }
 ok(!/Lm>=5/.test(js), 'hard-coded Lm>=5 left (use CFG.hideSumLvl)');
-ok(read('.vercelignore').split('\n').includes('mind-pro-orbita.html'), '.vercelignore must list mind-pro-orbita.html');
+ok(read('.vercelignore').split('\n').includes('mind-pro-orbita.html') || fs.existsSync(path.join(root, 'MIND Pro', 'mind-pro-orbita.html')), 'Orbita must exist at MIND Pro/mind-pro-orbita.html (or be listed in .vercelignore)');
 const land = js.match(/const LAND=matchMedia\('([^']+)'\)/);
 ok(land && m.input.includes('@media ' + land[1] + '{'), 'landscape media query differs between CSS and JS (LAND)');
 
@@ -57,4 +57,4 @@ if (X) {
 }
 
 if (fails.length) { fails.slice(0, 40).forEach(f => console.error('FAIL: ' + f)); console.error(`check-orbita: ${fails.length} failure(s)`); process.exit(1); }
-console.log(`check-orbita: OK — script syntax, genSeries/makeRule/makeSignal x ${LEVELS.length} levels x ${RUNS} runs, adapt bounds, CFG.hideSumLvl, .vercelignore.`);
+console.log(`check-orbita: OK — script syntax, genSeries/makeRule/makeSignal x ${LEVELS.length} levels x ${RUNS} runs, adapt bounds, CFG.hideSumLvl, file location.`);

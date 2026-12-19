@@ -1,5 +1,5 @@
 'use strict';
-/* Validates Orbita sound (mind-pro-orbita.html, Phase 2a/2b-1): S1 static rules, SFX/echo validation and the Snd engine
+/* Validates Orbita sound (MIND Pro/mind-pro-orbita.html, Phase 2a/2b-1): S1 static rules, SFX/echo validation and the Snd engine
    run against a fake AudioContext and a fake clock. Plain Node, no deps. Run: node scripts/check-orbita-audio.js */
 const fs = require('fs'), path = require('path'), { isDeepStrictEqual } = require('util'), fails = [], warns = [], ok = (c, msg) => { if (!c) fails.push(msg); };
 const html = fs.readFileSync(path.join(__dirname, '..', 'MIND Pro', 'mind-pro-orbita.html'), 'utf8').replace(/\r\n/g, '\n'), m = html.match(/<\/section>\s*<script>([\s\S]*)<\/script>/);
