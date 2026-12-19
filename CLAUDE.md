@@ -63,18 +63,21 @@ Lives: there are 3 per game. `S.rl` counts lives lost in the current round, so i
 
 ## Bot and deployment
 
-**Mini app (Vercel).** `vercel.json` rewrites `/` to `/mind-kids.html`, so the file keeps its name (the check scripts also depend on it). `.vercelignore` keeps `bot/`, `deploy/`, `docs/` and `scripts/` off the public site. There is no CSP header, because the page relies on inline script and style. Live URL: `https://mind-kids.vercel.app`.
+**Mini app (Vercel).** `vercel.json` rewrites `/` to `/mind-kids.html`, so the file keeps its name (the check scripts also depend on it). `.vercelignore` keeps `bot/`, `deploy/`, `docs/` and `scripts/` off the public site. There is no CSP header, because the page relies on inline script and style. Live URL: `https://mind-kids.vercel.app`. The root `.vercelignore` also hides `MIND Pro/`, the agent files and `.codex/`.
+
+**MIND Pro (Vercel).** `MIND Pro/` (7-game menu) is a separate Vercel project `mind-pro-uz` from the same repo, with Root Directory `MIND Pro` and preset Other. It has its own `vercel.json` (same security headers, no rewrite) and `.vercelignore` (`tests/`, `shared/kit.html`). Live URL: `https://mind-pro-uz.vercel.app`. Tests: `node --test "MIND Pro/tests/*.test.js"`.
 
 **Bot (`bot/`, @MindKidsUzbot).** It uses aiogram 3 with long polling and is modelled on the Dunyo Hotel mini-app bot.
 - `/start` sends the welcome photo with an inline `web_app` button. The photo's `file_id` is cached in memory after the first upload.
-- On startup the bot also sets the chat Menu Button to the mini app.
+- If the optional `PRO_WEBAPP_URL` is set (must be `https://`, else `ConfigError`), /start and the fallback reply show a second "🚀 MIND Pro" button.
+- On startup the bot also sets the chat Menu Button to the mini app (Mind Kids only).
 - `/stats` is registered with an `is_admin` filter. A non-admin's `/stats` falls through to the catch-all fallback, so the command is never revealed.
 - `bot/db.py` (aiosqlite) stores only `user_id`, `first_seen` and `last_seen` in UTC. "Today" in the stats means Tashkent time (UTC+5).
 - Replies are Uzbek only, via `TEXTS["uz"]` in `bot.py`, which is kept as a dict so `ru` can be added.
 - The mini app never sends data to the bot: there is no `sendData`.
 
 **Server.** The host (Ubuntu, Python 3.14) is shared with about 9 other bots. Ours uses the `mindkids-bot.service` unit, the `/opt/mindkids-bot` directory and the non-root `mindkids` user. Never touch other units.
-- `deploy/install.sh` runs on the server and is idempotent. It never writes `bot/.env` (mode 600, holds `BOT_TOKEN`, `WEBAPP_URL`, `ADMIN_ID`) and never touches `bot/data/` (the SQLite DB).
+- `deploy/install.sh` runs on the server and is idempotent. It never writes `bot/.env` (mode 600, holds `BOT_TOKEN`, `WEBAPP_URL`, `ADMIN_ID`, optional `PRO_WEBAPP_URL`) and never touches `bot/data/` (the SQLite DB).
 - `deploy.ps1` retries ssh and scp, because the connection to this host intermittently resets new SSH connections before the banner (exit 255).
 - Windows PowerShell 5.1 strips embedded double quotes from arguments passed to `ssh`. Remote commands that contain `"` break, so use single quotes or run them inside an interactive session.
 - Logs: `journalctl -u mindkids-bot -f`.
@@ -86,3 +89,4 @@ Feature work starts from a spec in `docs/specs/` (written in Uzbek, EARS-style r
 - `i18n-ru-en.md` covers languages;
 - `round-flow-autoadvance.md` covers round end and voice.
 - `telegram-bot-deploy.md` covers the bot, Vercel and Contabo deploy.
+- `mind-pro-deploy.md` covers the MIND Pro Vercel project and the bot's second button.

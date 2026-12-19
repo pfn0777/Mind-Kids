@@ -19,13 +19,20 @@ Foydalanuvchi tanlovi (2026-12-19): (1) alohida Vercel loyiha, shu repo, Root Di
 - Tegilmaydi: foydalanuvchining commit qilinmagan fayllari (`CLAUDE.md`, `deploy/deploy.ps1`, `docs/specs/orbita-audit-sound-ux.md`, `mind-kids.html`, o'chirilgan `mind-pro-orbita.html`, `.codex/`, `AGENTS.md`, `scripts/sfx-board.html`), `bot/.env`, `bot/data/`.
 
 ## Qabul mezonlari
-- [ ] `PRO_WEBAPP_URL` bo'sh/yo'q → klaviaturada 1 tugma (eski xatti-harakat) — `pytest bot/`
-- [ ] `PRO_WEBAPP_URL=https://…` → 2 qator: "🧠 O'yinlarni ochish" (Mind Kids) va "🚀 MIND Pro" (yangi URL) — `pytest bot/`
-- [ ] `PRO_WEBAPP_URL=http://…` → `ConfigError` (aniq xabar) — `pytest bot/`
-- [ ] Hamma bot testlari o'tadi (10 + yangi) — `bot\.venv\Scripts\python.exe -m pytest bot/ -q`
-- [ ] `MIND Pro/.vercelignore` `tests/` va `shared/kit.html` ni chiqaradi; `MIND Pro/vercel.json` to'g'ri JSON; ildiz `.vercelignore` da `MIND Pro/` — `node -e` bilan JSON parse + qo'lda o'qish
-- [ ] `node scripts/check-orbita.js`, `node scripts/check-i18n.js` exit 0; `node --test "MIND Pro/tests/*.test.js"` 53/53
-- [ ] Lokal statik server `MIND Pro/` ildizidan (`python -m http.server 8766 -d "MIND Pro"`): `/` → menyu, karta → o'yin → uy, konsol toza (Vercel Root Directory simulyatsiyasi)
+- [x] `PRO_WEBAPP_URL` bo'sh/yo'q → klaviaturada 1 tugma (eski xatti-harakat) — `pytest bot/`
+- [x] `PRO_WEBAPP_URL=https://…` → 2 qator: "🧠 O'yinlarni ochish" (Mind Kids) va "🚀 MIND Pro" (yangi URL) — `pytest bot/`
+- [x] `PRO_WEBAPP_URL=http://…` → `ConfigError` (aniq xabar) — `pytest bot/`
+- [x] Hamma bot testlari o'tadi (10 + yangi) — `bot\.venv\Scripts\python.exe -m pytest bot/ -q` (14/14)
+- [x] `MIND Pro/.vercelignore` `tests/` va `shared/kit.html` ni chiqaradi; `MIND Pro/vercel.json` to'g'ri JSON; ildiz `.vercelignore` da `MIND Pro/` — `node -e` bilan JSON parse + qo'lda o'qish
+- [x] `node scripts/check-orbita.js`, `node scripts/check-i18n.js` exit 0; `node --test "MIND Pro/tests/*.test.js"` 53/53
+- [x] Lokal statik server `MIND Pro/` ildizidan (`python -m http.server 8766 -d "MIND Pro"`): `/` → menyu, karta → o'yin → uy, konsol toza (Vercel Root Directory simulyatsiyasi)
+
+## Natija (2026-12-19)
+- Vercel loyiha `mind-pro-uz` (Root Directory `MIND Pro`, preset Other): **https://mind-pro-uz.vercel.app**. `mind-pro.vercel.app` boshqa birovniki ("MindFlow Pro") — ishlatilmaydi.
+- Prod tekshiruv: menyu + 7 o'yin 200, `/tests/`, `/shared/kit.html`, `/vercel.json` 404; nosniff + no-referrer bor; karta → o'yin → "Menyu" ishlaydi, konsol toza.
+- mind-kids.vercel.app: `MIND Pro/`, `AGENTS.md`, `.codex/`, `CLAUDE.md` 404 (ildiz `.vercelignore`).
+- Contabo: `/opt/mindkids-bot/bot/.env` ga `PRO_WEBAPP_URL=https://mind-pro-uz.vercel.app/` (zaxira `.env.bak-20261219-071649`), `deploy.ps1` → `mindkids-bot` active, NRestarts 0.
+- Foydalanuvchi Telegram'da tasdiqladi: `/start` → 2 tugma, ikkalasi ochiladi.
 
 ## Chekka holatlar
 - `PRO_WEBAPP_URL` faqat bo'shliq → yo'q deb hisoblanadi.
@@ -41,7 +48,7 @@ Har qadam alohida commit, push yo'q.
 
 ## Foydalanuvchi bajaradigan ishlar (qadamlardan keyin, yakuniy hisobotda to'liq)
 1. `git push` (24+2 commit; commit qilinmagan o'zgarishlar ketmaydi).
-2. Vercel → Add New → Project → `pfn0777/Mind-Kids` import → Root Directory `MIND Pro` → Framework Preset "Other" → Deploy → domen (masalan `mind-pro.vercel.app`) ni mentorga aytish.
+2. Vercel → Add New → Project → `pfn0777/Mind-Kids` import → Root Directory `MIND Pro` → Framework Preset "Other" → Deploy → domen ni mentorga aytish (bajarildi: `mind-pro-uz.vercel.app`; Vercel'ning yangi UI'da tugma "Create New").
 3. Mentor brauzerda prod URL'ni tekshiradi (menyu, o'yinlar, `/tests/` 404).
 4. Serverda `/opt/mindkids-bot/bot/.env` ga `PRO_WEBAPP_URL=https://<domen>/` qo'shish.
 5. `powershell -File deploy/deploy.ps1` → botga `/start` → 2 tugma, "🚀 MIND Pro" bosilsa menyu ochiladi, o'yindan "Orqaga" ishlaydi.
