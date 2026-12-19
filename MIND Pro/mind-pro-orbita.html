@@ -434,38 +434,36 @@ function resize(){
 }
 if(window.ResizeObserver)new ResizeObserver(resize).observe($('stage'));else window.addEventListener('resize',resize);
 
+const PAL=(()=>{const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim();return{bg:v('--bg'),bg2:v('--surface-2'),star:v('--muted'),ink:v('--ink'),flame:v('--sig-orange'),hull:v('--sig-blue'),cabin:v('--sig-pink'),astFill:v('--track'),astLine:v('--line'),crater:v('--surface'),orbPos:v('--sig-blue'),orbNeg:v('--sig-orange'),orbNum:v('--on-accent'),gold:v('--sig-gold'),burstAst:v('--line')}})();
 function drawShip(x,y,inv){
  const r=18*U;
  ctx.save();
  if(inv>0&&Math.floor(animT*14)%2)ctx.globalAlpha=.3;
  const fl=(7+Math.sin(animT*40)*3)*U;
- ctx.fillStyle='#ffb347';ctx.beginPath();ctx.moveTo(x-6*U,y+r*.62);ctx.lineTo(x,y+r*.62+fl+6*U);ctx.lineTo(x+6*U,y+r*.62);ctx.fill();
- const g=ctx.createLinearGradient(x,y-r,x,y+r);g.addColorStop(0,'#eef6ff');g.addColorStop(1,'#5b7dff');
- ctx.shadowColor='#6f8dff';ctx.shadowBlur=14*U;
+ ctx.fillStyle=PAL.flame;ctx.beginPath();ctx.moveTo(x-6*U,y+r*.62);ctx.lineTo(x,y+r*.62+fl+6*U);ctx.lineTo(x+6*U,y+r*.62);ctx.fill();
+ const g=ctx.createLinearGradient(x,y-r,x,y+r);g.addColorStop(0,PAL.ink);g.addColorStop(1,PAL.hull);
  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y-r*1.2);ctx.lineTo(x+r*.9,y+r*.8);ctx.lineTo(x,y+r*.42);ctx.lineTo(x-r*.9,y+r*.8);ctx.closePath();ctx.fill();
- ctx.shadowBlur=0;ctx.fillStyle='#ff64b8';ctx.beginPath();ctx.arc(x,y-r*.12,r*.22,0,7);ctx.fill();
+ ctx.fillStyle=PAL.cabin;ctx.beginPath();ctx.arc(x,y-r*.12,r*.22,0,7);ctx.fill();
  ctx.restore();
 }
 function drawAst(a){
  ctx.save();ctx.translate(a.x,a.y);ctx.rotate(a.rot);ctx.beginPath();
  const n=a.pts.length;for(let i=0;i<n;i++){const ang=i/n*Math.PI*2,rr=a.r*a.pts[i],px=Math.cos(ang)*rr,py=Math.sin(ang)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
- ctx.closePath();ctx.fillStyle='#4b5270';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#8b93b3';ctx.stroke();
- ctx.fillStyle='#393f58';for(const c of a.cr){ctx.beginPath();ctx.arc(c[0]*a.r,c[1]*a.r,c[2]*a.r,0,7);ctx.fill()}
+ ctx.closePath();ctx.fillStyle=PAL.astFill;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=PAL.astLine;ctx.stroke();
+ ctx.fillStyle=PAL.crater;for(const c of a.cr){ctx.beginPath();ctx.arc(c[0]*a.r,c[1]*a.r,c[2]*a.r,0,7);ctx.fill()}
  ctx.restore();
 }
 function drawOrb(o){
- const pos=o.v>0,col=pos?'70,224,255':'255,159,67',r=o.r*(1+Math.sin(o.ph)*.05);
- const g=ctx.createRadialGradient(o.x,o.y,r*.2,o.x,o.y,r*1.9);g.addColorStop(0,'rgba('+col+',.5)');g.addColorStop(1,'rgba('+col+',0)');
- ctx.fillStyle=g;ctx.beginPath();ctx.arc(o.x,o.y,r*1.9,0,7);ctx.fill();
- ctx.fillStyle='rgba('+col+',.96)';ctx.beginPath();ctx.arc(o.x,o.y,r,0,7);ctx.fill();
- ctx.fillStyle='#061022';ctx.font='900 '+Math.round(r*(Math.abs(o.v)>9?1.0:1.12))+'px system-ui,-apple-system,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const pos=o.v>0,col=pos?PAL.orbPos:PAL.orbNeg,r=o.r*(1+Math.sin(o.ph)*.05);
+ ctx.fillStyle=col;ctx.beginPath();ctx.arc(o.x,o.y,r,0,7);ctx.fill();
+ ctx.fillStyle=PAL.orbNum;ctx.font='900 '+Math.round(r*(Math.abs(o.v)>9?1.0:1.12))+'px system-ui,-apple-system,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.fillText((pos?'+':'−')+Math.abs(o.v),o.x,o.y+1);
 }
 function draw(dt){
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1029');g.addColorStop(1,'#060816');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,PAL.bg2);g.addColorStop(1,PAL.bg);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  const fly=state==='flight'&&!paused,sp=fly?(1+data.levels.flight*.08):.3;
- ctx.fillStyle='#cfe0ff';
- for(const s of stars){s.y+=(20+110*s.z)*U*dt*sp;if(s.y>H){s.y-=H+4;s.x=Math.random()*W}ctx.globalAlpha=.3+.7*s.z;ctx.fillRect(s.x,s.y,s.r,s.r)}
+ ctx.fillStyle=PAL.star;
+ for(const s of stars){s.y+=(20+110*s.z)*U*dt*sp;if(s.y>H){s.y-=H+4;s.x=Math.random()*W}ctx.globalAlpha=.35+.15*s.z;ctx.fillRect(s.x,s.y,s.r,s.r)}
  ctx.globalAlpha=1;
  if(F&&(state==='flight'||state==='gate_mem')){
   ctx.save();if(F.shake>0)ctx.translate((Math.random()-.5)*8*U,(Math.random()-.5)*8*U);
@@ -574,9 +572,9 @@ function spawnOrb(){
 }
 function collect(o){
  Snd.play(o.v>0?'orbPos':'orbNeg');F.energy+=o.v;if(F.energy<0)F.energy=0;
- if(F.energy===F.target){F.completed++;const p=50+F.target;M.score+=p;toast('✓ Darvoza energiyasi to‘ldi! +'+p,'good');burst(o.x,o.y,'#ffc43d',22);haptic('success');F.energy=0;F.target=genTarget(data.levels.math)}
- else if(F.energy>F.target){F.overshoot++;M.score=Math.max(0,M.score-10);toast('⚡ Ortiqcha! Energiya 0 ga tushdi','bad');burst(o.x,o.y,'#ff9f43',14);haptic('error');F.energy=0}
- else burst(o.x,o.y,o.v>0?'#46e0ff':'#ff9f43',8);
+ if(F.energy===F.target){F.completed++;const p=50+F.target;M.score+=p;toast('✓ Darvoza energiyasi to‘ldi! +'+p,'good');burst(o.x,o.y,PAL.gold,22);haptic('success');F.energy=0;F.target=genTarget(data.levels.math)}
+ else if(F.energy>F.target){F.overshoot++;M.score=Math.max(0,M.score-10);toast('⚡ Ortiqcha! Energiya 0 ga tushdi','bad');burst(o.x,o.y,PAL.orbNeg,14);haptic('error');F.energy=0}
+ else burst(o.x,o.y,o.v>0?PAL.orbPos:PAL.orbNeg,8);
  energyHud();
 }
 function updateFlight(dt){
@@ -588,7 +586,7 @@ function updateFlight(dt){
  F.oT-=dt;if(F.oT<=0){F.oT=F.oEvery*(.75+Math.random()*.5);spawnOrb()}
  for(const a of F.ast){a.y+=F.fall*a.vf*dt;a.x+=a.vx*dt;a.rot+=a.vr*dt;if(a.x<a.r||a.x>W-a.r)a.vx*=-1}
  for(const o of F.orbs){o.y+=F.fall*.8*dt;o.ph+=dt*4}
- for(const a of F.ast){if(!a.dead&&sh.inv<=0&&Math.hypot(a.x-sh.x,a.y-sy)<a.r*.85+R*.75){a.dead=true;F.collisions++;sh.inv=1.1;F.shake=.3;M.score=Math.max(0,M.score-20);burst(a.x,a.y,'#aab2cc',16);haptic('error');toast('💥 Asteroid! −20','bad')}}
+ for(const a of F.ast){if(!a.dead&&sh.inv<=0&&Math.hypot(a.x-sh.x,a.y-sy)<a.r*.85+R*.75){a.dead=true;F.collisions++;sh.inv=1.1;F.shake=.3;M.score=Math.max(0,M.score-20);burst(a.x,a.y,PAL.burstAst,16);haptic('error');toast('💥 Asteroid! −20','bad')}}
  for(const o of F.orbs){if(!o.dead&&Math.hypot(o.x-sh.x,o.y-sy)<o.r*.75+R*.8){o.dead=true;collect(o)}}
  F.ast=F.ast.filter(a=>!a.dead&&a.y-a.r<H+10);F.orbs=F.orbs.filter(o=>!o.dead&&o.y-o.r<H+10);
  for(const p of F.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}F.parts=F.parts.filter(p=>p.life>0);
